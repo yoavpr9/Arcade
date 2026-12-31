@@ -710,6 +710,7 @@ function stepHand(H,now,dt){
   if(MODE===4)P=portals[H.i];else if(+$('pairSide').value===H.i)P=portals[0];
   const raw=P?readRaw(P):null;if(P&&P.calRun)calStep(P,raw);
   if(raw){const u=toUnit(P,raw),R=XR[H.i];t={x:R[0]+u.x*(R[1]-R[0]),y:YR[0]+u.y*(YR[1]-YR[0]),z:.35+u.z*.9};pose=raw.pose;}
+  const camOn=P&&(slots[P.i*2].stream||slots[P.i*2+1].stream);if(camOn)vin[H.i].on=false;// a running camera wins: a test hand left on by a click or key must not keep the hand in the box
   else if($('kbd').checked&&vin[H.i].on){const v=vin[H.i],k=KB[H.i],s=4*dt;v.x=clamp(v.x+((keys[k[1]]?1:0)-(keys[k[0]]?1:0))*s,...XR[H.i]);v.y=clamp(v.y+((keys[k[3]]?1:0)-(keys[k[2]]?1:0))*s,...YR);t=v;pose=v.fist?'fist':'open';}
   if(t){
     if(!H.in){H.in=true;H.since=now;H.x=H.i?-4.7:4.7;H.y=t.y;H.z=t.z;H.used=true;}
