@@ -24,7 +24,7 @@
   function zap(r,now,slide){
     r.held=false;if(r.H.item===r){r.H.item=null;r.H.used=false;}r.zap=now+ZAP;r.freeT=now;
     if(slide){const k=Math.round(BACK/ds);r.n=r.H.i?Math.min(endIx(r),r.n+k):Math.max(endIx(r),r.n-k);}
-    sparks(g.localToWorld(r.pos.clone()),70,'#aee6ff',4.5);sparks(g.localToWorld(r.pos.clone()),30,'#ff5a5a',3);X.shock();HEAD.glitch=1.2;X.shout('ouch',3500);
+    sparks(g.localToWorld(r.pos.clone()),70,'#aee6ff',4.5);sparks(g.localToWorld(r.pos.clone()),30,'#ff5a5a',3);X.shock([r.H]);HEAD.glitch=1.2;X.shout('ouch',3500);
   }
   const G={id:'maze',group:g,fog:[10.4,16],face:[2.35,-3.4,.1],world:true,handSize:.6,xr:[[-W,W],[-W,W]],yr:[-HY-.9,HY],zr:[-HZ,HZ],rings,get wire(){return {pts,tan,ds};},
     toWorld:H=>g.localToWorld(V(H.x,H.y,H.z)),

@@ -902,7 +902,7 @@ function talk(t,force){
 }
 const GAP=10000,quiet=now=>now>TALK.until+GAP;// silence between two remarks during a game
 function react(k,chance=1){if(!quiet(performance.now())||Math.random()>chance)return;talk(bag(k));}
-function progress(k){S.prog=performance.now();S.stage=0;react(k,.75);ledEvent('C');}
+function progress(k,who){S.prog=performance.now();S.stage=0;react(k,.75);ledEvent('C',who);}// who = the hands that did it
 function watchStuck(now,inside){
   if(!inside.length){S.prog=Math.max(S.prog,now-6000);return;}
   const t=now-S.prog;
@@ -954,7 +954,7 @@ const zOk=(H,p)=>!$('deep').checked||Math.abs(H.z-clamp(p.z,.35,1.25))<.32;
 const dist=(H,p)=>{const a=scr(p);return Math.hypot(a.x-H.x,a.y-H.y);};
 function nearSocket(p){const a=scr(p);let b=null,m=PLUG;sockets.forEach(s=>{const q=scr(s.tip),d=Math.hypot(a.x-q.x,a.y-q.y);if(d<m){m=d;b=s;}});return b;}
 function noise(d=.25,vol=.25){if(!$('snd').checked)return;try{AC=AC||new AudioContext();const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/n,2)*(Math.random()<.35?1:.2);const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(AC.destination);s.start();}catch(e){}}
-const buzz=()=>{ledEvent('B');beep(140,.18,0,'sawtooth',.14);beep(105,.26,.16,'sawtooth',.14);};
+const buzz=who=>{ledEvent('B',who);beep(140,.18,0,'sawtooth',.14);beep(105,.26,.16,'sawtooth',.14);};
 function grab(H,c){
   if(c.state==='plug'){c.at.by=null;c.at=null;noise(.08,.12);}
   if(c.state==='clip')clipA.c=null;
@@ -973,16 +973,16 @@ function letGo(H){
   }
   const s=nearSocket(c.pos);
   if(!s||!H.in&&!s){beep(300,.1,0,'triangle');react('drop',.4);return;}
-  if(c.rope.knot){buzz();note(H.i,'קודם צריך להתיר את הקשר');return;}
-  if(s.by){buzz();note(H.i,'השקע תפוס. נתק קודם את הכבל שבו');return;}
+  if(c.rope.knot){buzz([H]);note(H.i,'קודם צריך להתיר את הקשר');return;}
+  if(s.by){buzz([H]);note(H.i,'השקע תפוס. נתק קודם את הכבל שבו');return;}
   c.state='plug';c.at=s;s.by=c;
-  if(s===c.sock){c.done=true;progress('good');sparks(s.tip,26,c.color,3);beep(784,.12);beep(988,.12,.1);beep(1319,.25,.2);note(H.i,'מחובר!');checkWin();}
-  else{react('wrong',.8);HEAD.glitch=.5;sparks(s.tip,60);noise(.35,.4);buzz();shake=.25;note(H.i,'שקע לא נכון! נתק ונסה שוב',3000);}
+  if(s===c.sock){c.done=true;progress('good',[H]);sparks(s.tip,26,c.color,3);beep(784,.12);beep(988,.12,.1);beep(1319,.25,.2);note(H.i,'מחובר!');checkWin();}
+  else{react('wrong',.8);HEAD.glitch=.5;sparks(s.tip,60);noise(.35,.4);buzz([H]);shake=.25;note(H.i,'שקע לא נכון! נתק ונסה שוב',3000);}
 }
 function checkKnot(c){
   const k=c.rope.knot;if(!k||c.untie)return;
   const a=scr(c.pos),b=scr(k.c),x=(a.x-b.x)*k.dir;
-  if(c.prevX!=null&&c.prevX<0&&x>=0&&Math.abs(a.y-b.y)<.62){c.untie=true;progress('untie');sparks(k.c,24,c.color,2.5);[523,659,784,1047].forEach((f,i)=>beep(f,.1,i*.06,'triangle'));c.hold.forEach(H=>note(H.i,'הקשר נפתח!'));}
+  if(c.prevX!=null&&c.prevX<0&&x>=0&&Math.abs(a.y-b.y)<.62){c.untie=true;progress('untie',c.hold);sparks(k.c,24,c.color,2.5);[523,659,784,1047].forEach((f,i)=>beep(f,.1,i*.06,'triangle'));c.hold.forEach(H=>note(H.i,'הקשר נפתח!'));}
   c.prevX=x;
 }
 function checkJoin(){
@@ -1047,7 +1047,7 @@ const CTX={THREE,V,std,add,tex,badge,clamp,rnd,pick,scr,unscr,CD,CY,FL,PCOL,$,S,
   advance(){S.prog=performance.now();S.stage=0;},
   say(k){if(!quiet(performance.now()))return false;talk(bag(k),true);return true;},
   shout(k,gap){if(performance.now()>TALK.until+gap)talk(bag(k),true);},// a cry of pain does not wait for the 10 s silence
-  shock(){ledEvent('BZ');noise(.5,.45);beep(95,.45,0,'sawtooth',.2);beep(71,.6,.05,'square',.12);shake=.3;}
+  shock(who){ledEvent('Z',who);noise(.5,.45);beep(95,.45,0,'sawtooth',.2);beep(71,.6,.05,'square',.12);shake=.3;}
 };
 const CABLES={id:'cables',group:room,fog:[10.4,15.5],build:newRound,clear:clearRound,hint:hintKind,
   step(now){
@@ -1164,9 +1164,10 @@ if(navigator.mediaDevices){
   })();
 }else msg('הדפדפן לא תומך במצלמה. פתח ב־Chrome.');
 // ---------- LED strip on a micro:bit (USB serial) ----------
-// one line per change (and every second): '1' or '0' = is any hand inside, then an optional event letter:
-// C = a correct action, B = a wrong action, BZ = an electric shock in the maze (red for 2 s)
-const LED={port:null,w:null,last:'',lastT:0,busy:false,ev:''},MB_VID=0x0d28;
+// one strip per portal. One line per change (and every second): two digits, is a hand inside portal 1 and portal 2 (1/0),
+// then optional events, each a letter and its portal number: C = a correct action, B = a wrong action,
+// Z = an electric shock in the maze (red for 2 s). Example: 10C1, 11C1C2
+const LED={port:null,w:null,last:'',lastT:0,busy:false,ev:['','']},MB_VID=0x0d28;
 const ledSt=t=>{$('ledSt').textContent=t;};
 async function ledOpen(port){
   try{await port.open({baudRate:115200});}catch(e){if(!port.writable){ledSt('לא הצלחתי לפתוח את ה־micro:bit. סגור את MakeCode או כל חלון אחר שמחובר אליו, ונסה שוב.');return;}}
@@ -1177,11 +1178,11 @@ async function ledClose(msg){
   try{w&&w.releaseLock();}catch(e){}try{p&&await p.close();}catch(e){}
   ledSt(msg||'לא מחובר');$('ledBtn').textContent='חבר micro:bit';
 }
-function ledEvent(e){LED.ev=e;}
+function ledEvent(e,who){(who&&who.length?who:hands).forEach(H=>{LED.ev[H.i]=e;});}// no hands given = both portals
 function ledTick(now){
-  if(!LED.w||LED.busy){if(!LED.w)LED.ev='';return;}
-  const s=(hands.some(H=>H.in)?'1':'0')+LED.ev;if(s===LED.last&&now-LED.lastT<1000)return;
-  LED.last=s.slice(0,1);LED.ev='';LED.lastT=now;LED.busy=true;
+  if(!LED.w||LED.busy){if(!LED.w)LED.ev=['',''];return;}
+  const s=hands.map(H=>H.in?'1':'0').join('')+LED.ev.map((e,i)=>e&&e+(i+1)).join('');if(s===LED.last&&now-LED.lastT<1000)return;
+  LED.last=s.slice(0,2);LED.ev=['',''];LED.lastT=now;LED.busy=true;
   LED.w.write(new TextEncoder().encode(s+'\n')).catch(()=>ledClose('החיבור ל־micro:bit נפל')).finally(()=>{LED.busy=false;});
 }
 if('serial' in navigator){

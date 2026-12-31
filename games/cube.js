@@ -26,9 +26,10 @@
   const cur=hands.map(H=>{const c=X.PCOL[H.i],q=new THREE.Group(),lm=new THREE.LineBasicMaterial({color:c,fog:false}),b=new THREE.LineSegments(cellE,lm),pm=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false,fog:false}),pl=new THREE.PlaneGeometry(C*.94,C*.94),w=[0,1,2].map(()=>add(pl,pm,0,0,0,q));w[0].rotation.x=-Math.PI/2;w[2].rotation.y=Math.PI/2;q.add(b);g.add(q);return {q,b,w};});
   const free=(p,me)=>{let b=null,m=1e9;const used=new Set(items.filter(i=>i!==me&&!i.by.length).map(i=>key(i.cell)));for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){if(used.has(i+','+j+','+k))continue;const d=ctr(i,j,k).distanceToSquared(p);if(d<m){m=d;b=[i,j,k];}}return b;};
   function put(it){
+    const who=it.by;
     it.by.forEach(H=>{H.item=null;H.used=true;});it.by=[];it.cell=free(it.pos,it);
-    if(key(it.cell)===key(it.home)){it.done=true;sparks(g.localToWorld(ctr(...it.cell)),34,it.color,3);[659,784,1047].forEach((f,i)=>beep(f,.12,i*.08));X.progress('cubeGood');if(items.every(q=>q.done))X.win();}
-    else if(items.some(q=>q!==it&&!q.done&&key(q.home)===key(it.cell))){X.buzz();X.react('cubeWrong',.7);}
+    if(key(it.cell)===key(it.home)){it.done=true;sparks(g.localToWorld(ctr(...it.cell)),34,it.color,3);[659,784,1047].forEach((f,i)=>beep(f,.12,i*.08));X.progress('cubeGood',who);if(items.every(q=>q.done))X.win();}
+    else if(items.some(q=>q!==it&&!q.done&&key(q.home)===key(it.cell))){X.buzz(who);X.react('cubeWrong',.7);}
     else beep(300,.07,0,'triangle');
   }
   const G={id:'cube',group:g,fog:[10.4,15.5],face:[2.35,-3.4,.1],world:true,handSize:.55,xr:[[-R,R],[-R,R]],yr:[-R,R],zr:[-R,R],items,put,

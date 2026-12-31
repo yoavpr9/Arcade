@@ -82,7 +82,7 @@
   };
   function raise(l,now){
     l.up=true;const m=l.mate;beep(520,.07,0,'square',.07);noise(.05,.15);
-    if(m.up&&(m.held||m.clampT)){[l,m].forEach(q=>{q.lock=true;q.clampT=0;if(q.held){q.held.item=null;q.held.used=true;q.held=null;}sparks(tip(q),30,'#7dffc0',3);});locked++;fails=0;[392,523,659,784].forEach((f,i)=>beep(f,.13,i*.07));X.progress('leverLock');}
+    if(m.up&&(m.held||m.clampT)){const who=[l,m].map(q=>q.held).filter(Boolean);[l,m].forEach(q=>{q.lock=true;q.clampT=0;if(q.held){q.held.item=null;q.held.used=true;q.held=null;}sparks(tip(q),30,'#7dffc0',3);});locked++;fails=0;[392,523,659,784].forEach((f,i)=>beep(f,.13,i*.07));X.progress('leverLock',who);}
     else if(m.up){m.up=false;fails++;beep(180,.16,.08,'sawtooth',.09);X.react('leverDrop',.5);}
   }
   return G;
