@@ -109,6 +109,9 @@ function readLine(line: string) {
     for (let i = 1; i < line.length; i++) flashFrom(line.charAt(i), line.charAt(i + 1))
 }
 
+let lastLine = 0          // מתי הגיעה השורה האחרונה מהמשחק (0 = עוד לא הגיעה)
+const SILENCE = 5000      // אחרי 5 שניות בלי שורה (הדף נסגר או רוענן) הידיים נחשבות בחוץ
+
 let test = 0
 input.onButtonPressed(Button.A, function () { portals[0].toggle() })
 input.onButtonPressed(Button.B, function () { portals[1].toggle() })
@@ -122,12 +125,19 @@ serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
     let line = serial.readUntil(serial.delimiters(Delimiters.NewLine)).trim()
     if (line.length == 0) return
     readLine(line)
+    lastLine = input.runningTime()
     led.toggle(2, 4)      // נקודה מהבהבת בתחתית המסך = מגיעות פקודות מהמשחק
 })
 
 basic.showIcon(IconNames.Heart, 0)
 
 basic.forever(function () {
+    if (lastLine > 0 && input.runningTime() - lastLine > SILENCE) {
+        lastLine = 0
+        maze = false
+        portals[0].hand(false)
+        portals[1].hand(false)
+    }
     portals[0].step()
     portals[1].step()
     basic.pause(20)
