@@ -104,7 +104,7 @@ kbd{background:#15181f;border:1px solid var(--line);border-radius:4px;padding:0 
   <label class="check"><input type="checkbox" id="deep"> דרוש דיוק גם בעומק</label>
   <label class="check"><input type="checkbox" id="snd" checked> צלילים</label>
   <label class="check"><input type="checkbox" id="help"> טקסט עזרה על המסך (לבדיקה)</label>
-  <div><label for="voice">הקול של הפרצוף (אנגלית)</label><div class="row"><select id="voice"></select><button id="voiceTry">נסה</button></div></div>
+  <div><label for="voice">הקול של הפרצוף</label><div class="row"><select id="voice"></select><button id="voiceTry">נסה</button></div></div>
   <label class="check"><input type="checkbox" id="kbd" checked> עכבר ומקלדת (לבדיקה)</label>
   <div class="note">עכבר: לחיצה מכניסה יד, לחיצה ארוכה היא אגרוף. <kbd>1</kbd> יד ימין, <kbd>2</kbd> יד שמאל. היד השנייה נשארת במקום, כך שאפשר להחזיק שני כבלים לבד. <kbd>0</kbd> מוציא את הידיים.<br>מקלדת, ימין: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ו<kbd>רווח</kbd>. שמאל: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> ו־<kbd>Enter</kbd>.</div>
   <h2>לדים (micro:bit)</h2>
@@ -817,11 +817,11 @@ const LINES={
   join:['Cooperation. I did not expect that.','You worked together. How touching.'],
   wrong:['Ouch. That is not where it goes.','Wrong. Very wrong.','Ha. Ha. Ha. No.'],
   drop:['Butterfingers.','Gravity wins again.','You dropped it.'],
-  win:['Impossible. You did it.','Fine. You win, humans. This time.','I must update my opinion of mammals.'],
+  // said at the end of a game, on the way to the next one
+  win:["Impressive. I didn't think you could make it. Let's see what else you can do.",'Impossible. You did it. Fine, try this one.','I must update my opinion of mammals. Let us see if it lasts.','Not bad, humans. But that was the easy one.'],
   lose:['Too slow, humans.','As I predicted.'],
-  next:['Let us try something new.','Again. Surprise me.','Next one. Try to keep up.'],
   taunt:['Even a simple mammal can do this job.','Ha. Ha. Ha. Take your time.','I have seen toasters work faster.','Is this your first day with hands?','I could do this without hands. I have no hands.'],// 10 s without progress
-  // 15 s without progress: a hint that fits what the player is doing
+  // still no progress 10 s after the taunt: a hint that fits what the player is doing
   side:['Try to make it to the other side.'],alone:['Maybe you should ask for help, human.'],knot:['Through the loop, human. Through the loop.'],
   misplaced:['One of them is in the wrong place. Pull it out.'],shared:['Two loose ends. Bring them together in the middle.'],clamp:['No friends? Use the clamp in the middle.'],
   match:['Look at the colors, human.'],fist:['Make a fist. Grab something.']
@@ -830,13 +830,14 @@ const bags={};
 function bag(k){const b=bags[k]&&bags[k].length?bags[k]:bags[k]=[...LINES[k]].sort(()=>Math.random()-.5);const t=b.pop();if(!b.length&&LINES[k].length>1){bags[k]=LINES[k].filter(x=>x!==t).sort(()=>Math.random()-.5);}return t;}
 const TALK={until:0,t0:0,last:0,nextInvite:0,pulse:0,utt:null,said:''};
 const synth=window.speechSynthesis;let voices=[];
+// deep action-hero robot: a German voice reading English gives the accent, low pitch and slow pace give the weight
 function loadVoices(){
-  if(!synth)return;voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));const e=$('voice');let want=e.value;try{want=want||localStorage.getItem('arcadeVoice');}catch(x){}
+  if(!synth)return;voices=synth.getVoices().filter(v=>/^(en|de)/i.test(v.lang));const e=$('voice');let want=e.value;try{want=want||localStorage.getItem('arcadeVoice2');}catch(x){}
   e.innerHTML='';voices.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v.name;e.append(o);});
-  const d=voices.find(v=>v.name===want)||voices.find(v=>/UK English Male|Guy|Ryan|David|Mark|Daniel/i.test(v.name))||voices[0];if(d)e.value=d.name;
+  const d=voices.find(v=>v.name===want)||voices.find(v=>/Stefan|Conrad|Killian|Markus/i.test(v.name))||voices.find(v=>/Deutsch|German/i.test(v.name))||voices.find(v=>/UK English Male|Guy|Ryan|David|Mark|Daniel/i.test(v.name))||voices[0];if(d)e.value=d.name;
 }
 loadVoices();synth&&synth.addEventListener('voiceschanged',loadVoices);
-$('voice').onchange=()=>{try{localStorage.setItem('arcadeVoice',$('voice').value);}catch(e){}$('voice').blur();};
+$('voice').onchange=()=>{try{localStorage.setItem('arcadeVoice2',$('voice').value);}catch(e){}$('voice').blur();};
 $('voiceTry').onclick=()=>{talk(bag('taunt'),true);$('voiceTry').blur();};
 function talk(t,force){
   const now=performance.now();if(!force&&now<TALK.until)return false;
@@ -844,7 +845,7 @@ function talk(t,force){
   if(synth&&$('snd').checked){
     if(synth.speaking||synth.pending)synth.cancel();
     const u=TALK.utt=new SpeechSynthesisUtterance(t);u.lang='en-US';const v=voices.find(v=>v.name===$('voice').value);if(v){u.voice=v;u.lang=v.lang;}
-    u.pitch=.55;u.rate=.95;
+    u.pitch=.35;u.rate=.85;
     u.onstart=()=>{if(TALK.utt===u)TALK.until=performance.now()+t.length*110+2500;};// until onend
     u.onboundary=()=>{TALK.pulse=1;};
     u.onend=()=>{if(TALK.utt===u)TALK.until=performance.now()+250;};
@@ -852,13 +853,14 @@ function talk(t,force){
   }
   return true;
 }
-function react(k,chance=1){const now=performance.now();if(now-TALK.last<4000||Math.random()>chance)return;talk(bag(k));}
+const GAP=10000,quiet=now=>now>TALK.until+GAP;// silence between two remarks during a game
+function react(k,chance=1){if(!quiet(performance.now())||Math.random()>chance)return;talk(bag(k));}
 function progress(k){S.prog=performance.now();S.stage=0;react(k,.75);}
 function watchStuck(now,inside){
   if(!inside.length){S.prog=Math.max(S.prog,now-6000);return;}
   const t=now-S.prog;
-  if(S.stage===0&&t>10000){S.stage=1;talk(bag('taunt'),true);}
-  else if(S.stage===1&&t>15000){S.stage=0;S.prog=now+4000;talk(bag(hintKind(inside)),true);}
+  if(S.stage===0&&t>10000&&quiet(now)){S.stage=1;talk(bag('taunt'),true);}
+  else if(S.stage===1&&t>15000&&quiet(now)){S.stage=0;S.prog=now;talk(bag(hintKind(inside)),true);}
 }
 function hintKind(inside){
   const solo=inside.length===1,h=inside.map(H=>H.cable).find(Boolean),mine=H=>H.i?-1:1;
@@ -884,7 +886,7 @@ function faceStep(now,dt){
   let ty,tp;
   if(h.focus){const H=h.focus,q=h.g.position;ty=clamp(Math.atan2(H.x-q.x,4.6),-.72,.72);tp=clamp(-Math.atan2(H.y-(q.y+.2),4.6),-.35,.5);}
   else{ty=Math.sin(t*.45)*.22+Math.sin(t*1.13)*.08;tp=Math.sin(t*.6)*.05;if(talking)ty*=.35;}
-  const e=1-Math.exp(-dt*5.5);h.yaw+=(ty-h.yaw)*e;h.pitch+=(tp-h.pitch)*e;
+  const e=1-Math.exp(-dt*3.2);h.yaw+=(ty-h.yaw)*e;h.pitch+=(tp-h.pitch)*e;
   h.gx+=(clamp((ty-h.yaw)*2+ty*.45,-.8,.8)-h.gx)*(1-Math.exp(-dt*14));h.gy+=(clamp(-(tp-h.pitch)*1.5-tp*.4,-.3,.3)-h.gy)*(1-Math.exp(-dt*14));
   // mouth, blink, expression
   TALK.pulse*=Math.pow(.02,dt);const m=talking&&now>TALK.t0+80?.18+.42*Math.abs(Math.sin(t*9.5)*Math.sin(t*5.3+1))+.4*TALK.pulse:0;h.jaw+=(m-h.jaw)*(1-Math.exp(-dt*22));
@@ -895,7 +897,7 @@ function faceStep(now,dt){
   u.uJaw.value=h.jaw;u.uSmile.value=h.smile;u.uBrow.value=h.brow;u.uBlink.value=h.blink;u.uGl.value=h.glitch>0||(S.mode==='greet'&&now-S.since<160)?1:0;u.uT.value=t%1000;u.uGaze.value.set(h.gx,h.gy);
   u.uCol.value.lerp(S.mode==='lose'||h.glitch>0?RED:CYAN,1-Math.exp(-dt*6));
   // invites the audience while nobody plays
-  if(S.mode==='idle'){if(!TALK.nextInvite)TALK.nextInvite=now+1500;if(now>TALK.nextInvite&&!talking){talk(bag('invite'));TALK.nextInvite=now+rnd(9000,14000);}}
+  if(S.mode==='idle'){if(!TALK.nextInvite)TALK.nextInvite=now+1500;if(now>TALK.nextInvite&&!talking){talk(bag('invite'));TALK.nextInvite=TALK.until+rnd(GAP,GAP*1.4);}}
   const c=$('cap');if(c.hidden===talking)c.hidden=!talking;if(talking&&c.textContent!==TALK.said)c.textContent=TALK.said;const cl='cap '+(back?'back':'front');if(c.className!==cl)c.className=cl;
 }
 
@@ -986,8 +988,8 @@ function rules(now,dt){
     if(S.mode==='play')checkJoin();
     if(S.mode==='play')watchStuck(now,inside);
   }
-  if((S.mode==='win'||S.mode==='lose')&&now-S.since>7000){// a new game opens by itself while someone is still inside
-    if(inside.length){newRound();setMode('play');talk(bag('next'),true);}else setMode('idle');
+  if((S.mode==='win'||S.mode==='lose')&&now-S.since>7000&&now>TALK.until){// a new game opens by itself while someone is still inside
+    if(inside.length){newRound();setMode('play');}else setMode('idle');
   }
   // helper clamp: only when one player is alone and the shared cable is still open
   const open=cables[4]&&!cables[4].done,solo=inside.length===1?now-Math.max(...hands.filter(H=>!H.in).map(H=>H.seen||0))>4000:inside.length===0&&clipA.on;
