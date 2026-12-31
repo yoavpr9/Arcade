@@ -106,7 +106,7 @@ kbd{background:#15181f;border:1px solid var(--line);border-radius:4px;padding:0 
   <label class="check"><input type="checkbox" id="help"> טקסט עזרה על המסך (לבדיקה)</label>
   <div><label for="voice">הקול של הפרצוף</label><div class="row"><select id="voice"></select><button id="voiceTry">נסה</button></div></div>
   <label class="check"><input type="checkbox" id="kbd" checked> עכבר ומקלדת (לבדיקה)</label>
-  <div class="note">עכבר: לחיצה מכניסה יד, לחיצה ארוכה היא אגרוף. <kbd>1</kbd> יד ימין, <kbd>2</kbd> יד שמאל. היד השנייה נשארת במקום, כך שאפשר להחזיק שני כבלים לבד. <kbd>0</kbd> מוציא את הידיים.<br>מקלדת, ימין: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ו<kbd>רווח</kbd>. שמאל: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> ו־<kbd>Enter</kbd>. עומק בקובייה ובמבוך: גלגלת העכבר, או <kbd>Q</kbd><kbd>E</kbd> ו־<kbd>U</kbd><kbd>O</kbd>.<br>במקלדת המספרים: <kbd>6</kbd> למשחק הבא, <kbd>4</kbd> למשחק הקודם.</div>
+  <div class="note">עכבר: לחיצה מכניסה יד, לחיצה ארוכה היא אגרוף. <kbd>1</kbd> יד ימין, <kbd>2</kbd> יד שמאל. היד השנייה נשארת במקום, כך שאפשר להחזיק שני כבלים לבד. <kbd>0</kbd> מוציא את הידיים.<br>מקלדת, ימין: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ו<kbd>רווח</kbd>. שמאל: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> ו־<kbd>Enter</kbd>. עומק בידיות, בקובייה ובמבוך: גלגלת העכבר, או <kbd>Q</kbd><kbd>E</kbd> ו־<kbd>U</kbd><kbd>O</kbd>.<br>במקלדת המספרים: <kbd>6</kbd> למשחק הבא, <kbd>4</kbd> למשחק הקודם.</div>
   <h2>לדים (micro:bit)</h2>
   <button id="ledBtn">חבר micro:bit</button>
   <div id="ledSt" class="note">לא מחובר. מחברים את ה־micro:bit ב־USB ולוחצים על הכפתור.</div>
@@ -619,7 +619,7 @@ function makeHand(i){
   const palm=add(new THREE.SphereGeometry(.3,20,14),glove,0,0,0,h);palm.scale.set(1.02,1.05,.55);
   const fing=[-.21,-.07,.07,.21].map((x,k)=>{const a=new THREE.Group();a.position.set(x,.2,0);h.add(a);const L=[.2,.24,.23,.18][k];
     add(new THREE.CapsuleGeometry(.075,L,4,10),glove,0,L/2,0,a);const b=new THREE.Group();b.position.y=L+.03;a.add(b);add(new THREE.CapsuleGeometry(.07,L*.75,4,10),glove,0,L*.4,0,b);return {a,b};});
-  const th=new THREE.Group();th.position.set(s*-.25,-.05,-.02);h.add(th);add(new THREE.CapsuleGeometry(.08,.24,4,10),glove,0,.15,0,th);
+  const th=new THREE.Group();th.position.set(s*.25,-.05,-.02);h.add(th);add(new THREE.CapsuleGeometry(.08,.24,4,10),glove,0,.15,0,th);
   const cf=add(new THREE.CylinderGeometry(.24,.27,.2,20),cuff,0,-.36,0,h);cf.scale.z=.75;
   const arm=add(new THREE.CylinderGeometry(.17,.25,1,18),slv,0,0,0,g);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.visible=false;scene.add(g);
@@ -628,7 +628,7 @@ function makeHand(i){
     this.curl+=((grip?1:0)-this.curl)*Math.min(1,dt*16);const c=this.curl;
     const sh=V(s*6.4,p.y*.35-.5,p.z+.5),d=p.clone().sub(sh).normalize(),x=d.clone().cross(f).normalize(),z=x.clone().cross(d);
     mx.makeBasis(x,d,z);h.quaternion.setFromRotationMatrix(mx);h.position.copy(p);
-    fing.forEach(q=>{q.a.rotation.x=-.12-c*1.45;q.b.rotation.x=-.15-c*1.6;});th.rotation.z=s*(.75-c*.35);th.rotation.x=-c*.9;
+    fing.forEach(q=>{q.a.rotation.x=-.12-c*1.45;q.b.rotation.x=-.15-c*1.6;});th.rotation.z=-s*(.75-c*.35);th.rotation.x=-c*.9;
     const e=p.clone().addScaledVector(d,-.42*sz),L=e.distanceTo(sh);arm.position.copy(e).add(sh).multiplyScalar(.5);arm.scale.set(sz,L,sz);arm.quaternion.setFromUnitVectors(up,d);
     this.dir=d;}};
 }
@@ -720,7 +720,7 @@ function mouseTo(e){
   if(GAME.world){const a=GAME.group.worldToLocal(V(0,CY,CD)),b=GAME.group.worldToLocal(V(x,y,0)).sub(a),k=(v.z-a.z)/b.z;x=a.x+b.x*k;y=a.y+b.y*k;}// where the mouse ray meets the depth of this hand
   v.x=clamp(x,...q.x);v.y=clamp(y,...q.y);
 }
-canvas.addEventListener('wheel',e=>{if(!$('kbd').checked||!GAME.world)return;e.preventDefault();const q=ranges(act).z;vin[act].z=clamp(vin[act].z-Math.sign(e.deltaY)*(q[1]-q[0])/12,...q);mouseTo(e);},{passive:false});
+canvas.addEventListener('wheel',e=>{if(!$('kbd').checked||!(GAME.world||GAME.depth))return;e.preventDefault();const q=ranges(act).z;vin[act].z=clamp(vin[act].z-Math.sign(e.deltaY)*(q[1]-q[0])/12,...q);mouseTo(e);},{passive:false});
 canvas.addEventListener('pointerdown',e=>{if(!$('kbd').checked)return;canvas.setPointerCapture(e.pointerId);const n=!vin[act].on;vin[act].on=true;mouseTo(e);vin[act].fist=!n;});
 canvas.addEventListener('pointermove',e=>{if($('kbd').checked&&vin[act].on)mouseTo(e);});
 canvas.addEventListener('pointerup',()=>{vin[act].fist=false;});
@@ -743,7 +743,7 @@ function stepHand(H,now,dt){
     const f=1-Math.pow(.0000008,dt);H.x+=(t.x-H.x)*f;H.y+=(t.y-H.y)*f;H.z+=(t.z-H.z)*f;H.seen=now;updateGrip(H,pose,now);
   }else if(H.in&&now-H.seen>650){H.in=false;H.grip=false;H.pose=null;}
   if(GAME.world)H.w=GAME.toWorld(H);else{H.w=unscr(H.x,H.y,H.z);if(H.w.y<FL+.24)H.w.y=FL+.24;}
-  {const q=scr(H.w);H.sx=q.x;H.sy=q.y;}const at=GAME.grip&&H.in?GAME.grip(H):null;if(at)H.w=at;H.m.size=GAME.handSize||1;
+  {const q=scr(H.w);H.sx=q.x;H.sy=q.y;}const at=GAME.grip&&H.in?GAME.grip(H):null;if(at)H.w=at;H.m.size=typeof GAME.handSize==='function'?GAME.handSize(H):GAME.handSize||1;
   H.m.g.visible=H.in;if(H.in)H.m.set(H.w,H.grip,dt);
 }
 
@@ -865,7 +865,7 @@ const LINES={
   cubeHint:['Same color. Same shape. That is the whole secret.'],heavy:['Too heavy for one hand. Use two, together.'],
   // electrode maze
   ouch:['Ouch! Stupid human! Just do your job!','Ouch! That was my nerve!','Argh! Steady hands, human!','Ouch! That hurts, you clumsy mammal!'],
-  insane:['I had to stop this insanity.','Enough! Back to the start.','You let go. I let you start again.'],
+  insane:['I had to stop this insanity.','Five times! Enough. Back to the start.','My nerves cannot take it. Start again, human.'],
   mazeTaunt:["Let's see how fast you can do it.","No wonder you didn't survive the evolution. Oh wait, that's the future.",'Is your hand shaking, or is that dancing?','Slowly, human. No. Not that slowly.'],
   mazeHint:['Go to each other. Meet on the wire.'],mazeGrab:['Close your fist on the ring. And do not let go.'],mazeAlone:['It takes two rings to end this, human.'],
   taunt:['Even a simple mammal can do this job.','Ha. Ha. Ha. Take your time.','I have seen toasters work faster.','Is this your first day with hands?','I could do this without hands. I have no hands.'],// 10 s without progress
@@ -1067,7 +1067,7 @@ const GAMES=[CABLES,...['levers','cube','maze'].map(k=>window.ARCADE&&window.ARC
 GAMES.slice(1).forEach(q=>{q.group.visible=false;scene.add(q.group);});
 function openGame(i){
   hands.forEach(H=>{H.item=null;H.cable=null;H.used=true;});if(GAME.clear)GAME.clear();GAME.group.visible=false;
-  GAME=GAMES[i];S.gi=i;GAME.group.visible=true;scene.fog.near=GAME.fog[0];scene.fog.far=GAME.fog[1];S.left=+$('dur').value||0;
+  GAME=GAMES[i];S.gi=i;GAME.group.visible=true;if(!openGame.fc)openGame.fc=[scene.fog.color.clone(),scene.background&&scene.background.isColor?scene.background.clone():null];scene.fog.color.copy(GAME.fogColor?new THREE.Color(GAME.fogColor):openGame.fc[0]);if(openGame.fc[1])scene.background.copy(GAME.fogColor?scene.fog.color:openGame.fc[1]);scene.fog.near=GAME.fog[0];scene.fog.far=GAME.fog[1];S.left=+$('dur').value||0;
   hands.forEach(H=>{const q=ranges(H.i),v=vin[H.i];['x','y','z'].forEach(a=>{H[a]=clamp(H[a],...q[a]);v[a]=clamp(v[a],...q[a]);});});GAME.build();
 }
 function jumpGame(d){openGame((S.gi+d+GAMES.length)%GAMES.length);TALK.until=0;setMode('play');}
@@ -1165,8 +1165,8 @@ if(navigator.mediaDevices){
 }else msg('הדפדפן לא תומך במצלמה. פתח ב־Chrome.');
 // ---------- LED strip on a micro:bit (USB serial) ----------
 // one strip per portal. One line per change (and every second): two digits, is a hand inside portal 1 and portal 2 (1/0),
-// then optional events, each a letter and its portal number: C = a correct action, B = a wrong action,
-// Z = an electric shock in the maze (red for 2 s). Example: 10C1, 11C1C2
+// M while the maze is on screen (each strip takes the color of its ring), then optional events, each a letter and its portal number: C = a correct action, B = a wrong action,
+// Z = an electric shock in the maze (red for 2 s). Example: 10C1, 11C1C2, 11MZ2
 const LED={port:null,w:null,last:'',lastT:0,busy:false,ev:['','']},MB_VID=0x0d28;
 const ledSt=t=>{$('ledSt').textContent=t;};
 async function ledOpen(port){
@@ -1181,8 +1181,8 @@ async function ledClose(msg){
 function ledEvent(e,who){(who&&who.length?who:hands).forEach(H=>{LED.ev[H.i]=e;});}// no hands given = both portals
 function ledTick(now){
   if(!LED.w||LED.busy){if(!LED.w)LED.ev=['',''];return;}
-  const s=hands.map(H=>H.in?'1':'0').join('')+LED.ev.map((e,i)=>e&&e+(i+1)).join('');if(s===LED.last&&now-LED.lastT<1000)return;
-  LED.last=s.slice(0,2);LED.ev=['',''];LED.lastT=now;LED.busy=true;
+  const st=hands.map(H=>H.in?'1':'0').join('')+(GAME.id==='maze'&&S.mode!=='idle'?'M':''),s=st+LED.ev.map((e,i)=>e&&e+(i+1)).join('');if(s===LED.last&&now-LED.lastT<1000)return;
+  LED.last=st;LED.ev=['',''];LED.lastT=now;LED.busy=true;
   LED.w.write(new TextEncoder().encode(s+'\n')).catch(()=>ledClose('החיבור ל־micro:bit נפל')).finally(()=>{LED.busy=false;});
 }
 if('serial' in navigator){

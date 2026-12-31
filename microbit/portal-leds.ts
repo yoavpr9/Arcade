@@ -4,8 +4,9 @@
 // MakeCode: Extensions -> neopixel, ואז להדביק בלשונית JavaScript
 //
 // המשחק שולח שורה בכל שינוי ופעם בשנייה. שתי הספרות הראשונות: יד בפורטל 1, יד בפורטל 2 (1 = יש, 0 = אין).
+// M = עכשיו משחק המבוך: כשיד בפנים, כל פס בצבע של הטבעת שלו (פורטל 1 אדום, פורטל 2 כחול).
 // אחריהן לפעמים אירועים, כל אחד עם מספר הפורטל שלו:
-//   C = פעולה נכונה, B = פעולה שגויה, Z = התחשמלות במבוך. למשל "10C1" או "11C1C2".
+//   C = פעולה נכונה, B = פעולה שגויה, Z = התחשמלות במבוך. למשל "10C1" או "11MZ2".
 // שורה מהגרסה הישנה של המשחק (ספרה אחת, אות בלי מספר) מפעילה את שני הפסים יחד.
 //
 //   המתנה (אין יד)        אדום קבוע
@@ -29,14 +30,18 @@ const BLUE = neopixel.rgb(0, 60, 255)
 const YELLOW = neopixel.rgb(255, 190, 0)
 const OFF = neopixel.rgb(0, 0, 0)
 
+let maze = false         // עכשיו משחק המבוך
+
 class Portal {
     strip: neopixel.Strip
+    ring: number         // צבע הטבעת במבוך
     mode: number         // 0 המתנה, 1 יד נכנסה, 2 יד בפנים, 3 יד יצאה
     since: number
     flash: number        // 0 בלי, 1 כחול (נכון), 2 צהוב (שגוי), 3 אדום (התחשמלות)
     flashSince: number
 
-    constructor(pin: DigitalPin, leds: number) {
+    constructor(pin: DigitalPin, leds: number, ring: number) {
+        this.ring = ring
         this.strip = neopixel.create(pin, leds, NeoPixelMode.RGB)
         this.strip.setBrightness(BRIGHT)
         this.mode = 0
@@ -75,7 +80,7 @@ class Portal {
             this.blink(GREEN, t, 180)
             if (t > 1500) this.setMode(2)
         } else if (this.mode == 2) {
-            this.strip.showColor(GREEN)
+            this.strip.showColor(maze ? this.ring : GREEN)
         } else {
             this.blink(ORANGE, t, 300)
             if (t > 10000) this.setMode(0)
@@ -83,7 +88,7 @@ class Portal {
     }
 }
 
-let portals = [new Portal(DigitalPin.P0, LEDS1), new Portal(DigitalPin.P1, LEDS2)]
+let portals = [new Portal(DigitalPin.P0, LEDS1, RED), new Portal(DigitalPin.P1, LEDS2, BLUE)]
 
 // מפעיל אירוע בפורטל שהמספר שלו כתוב אחרי האות, ובלי מספר בשניהם
 function flashFrom(c: string, n: string) {
@@ -98,6 +103,7 @@ function readLine(line: string) {
     let b = line.charAt(1)
     if (a != "0" && a != "1") return
     if (b != "0" && b != "1") b = a       // הגרסה הישנה של המשחק
+    maze = line.indexOf("M") >= 0
     portals[0].hand(a == "1")
     portals[1].hand(b == "1")
     for (let i = 1; i < line.length; i++) flashFrom(line.charAt(i), line.charAt(i + 1))
