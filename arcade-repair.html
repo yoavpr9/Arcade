@@ -34,10 +34,13 @@ body.play .game{border-radius:0}
 .pip.on{background:var(--c);color:#0c0e13}
 .hint{position:absolute;top:1.4cqw;max-width:31%;padding:.6cqw 1.3cqw;border-radius:.9cqw;background:#0c0e13e8;font-weight:700;font-size:max(13px,1.55cqw);line-height:1.3;pointer-events:none}
 #hint0{right:1.4cqw;border-inline-start:.5cqw solid var(--p1)}#hint1{left:1.4cqw;border-inline-end:.5cqw solid var(--p2)}
+.say{position:absolute;top:10.4cqh;top:max(10.4cqh,6.6cqw);left:50%;transform:translateX(-50%);width:34cqw;padding:.7cqw 1.2cqw;border-radius:1cqw;background:#fff;color:#0c0e13;text-align:center;font-weight:700;font-size:max(13px,1.75cqw);line-height:1.25;pointer-events:none}
+.say b{color:#c4182c}
 .over{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
 .big{font-weight:900;font-size:6cqw;line-height:1.1}
 .sub{font-weight:700;font-size:2.2cqw;line-height:1.35;margin-top:.8cqw}
 #ovIdle>div{background:#0c0e13e8;border-radius:1.6cqw;padding:2cqw 3.4cqw;margin-bottom:4cqw}
+#idleSub{width:52cqw;min-height:1.35em}.cta{color:#ffd000}
 #ovLose{background:#1a0206b8}#ovLose .big{color:#ff6b6b}
 #ovWin{background:#0a0c12a8}
 .cab{width:min(50cqw,78cqh);background:#1d1f25;border-radius:1.6cqw;border:.5cqw solid #ff2f45;padding:1.2cqw 2cqw 1.8cqw}
@@ -100,9 +103,10 @@ kbd{background:#15181f;border:1px solid var(--line);border-radius:4px;padding:0 
   <canvas id="scene"></canvas>
   <div class="top"><div id="time">1:30</div><div id="pips"></div></div>
   <div class="hint" id="hint0" hidden></div><div class="hint" id="hint1" hidden></div>
-  <div class="over" id="ovIdle"><div><div class="big">המכונה התקלקלה!</div><div class="sub">הכניסו יד לפתח וחברו כל כבל לשקע בצבע שלו</div></div></div>
-  <div class="over" id="ovWin" hidden><div class="cab"><div class="big">המכונה תוקנה!</div><canvas id="pix" width="128" height="80"></canvas><div class="sub" id="winSub"></div></div></div>
-  <div class="over" id="ovLose" hidden><div><div class="big">קצר! נגמר הזמן</div><div class="sub" id="loseSub"></div></div></div>
+  <div class="say" id="say" hidden><b>פיקסל:</b> <span></span></div>
+  <div class="over" id="ovIdle"><div><div class="big">פיקסל תקוע במכונה!</div><div class="sub" id="idleSub"></div><div class="sub cta">הכניסו יד לפתח ועזרו לו</div></div></div>
+  <div class="over" id="ovWin" hidden><div class="cab"><div class="big">פיקסל חזר למשחק!</div><canvas id="pix" width="128" height="80"></canvas><div class="sub" id="winSub"></div></div></div>
+  <div class="over" id="ovLose" hidden><div><div class="big">קצר! פיקסל נרדם</div><div class="sub" id="loseSub"></div></div></div>
   <button class="playbtn" id="playBtn">מסך משחק (F)</button>
 </div>
 <aside class="params">
@@ -437,7 +441,14 @@ const add=(geo,mat,x,y,z,parent=scene)=>{const m=new THREE.Mesh(geo,mat);m.posit
 // progress display at the end of the aisle
 const dispC=document.createElement('canvas');dispC.width=512;dispC.height=300;const dispT=new THREE.CanvasTexture(dispC);dispT.colorSpace=THREE.SRGBColorSpace;
 add(new THREE.BoxGeometry(2.9,1.8,.2),std('#15171c'),0,-.35,-9.1);add(new THREE.PlaneGeometry(2.7,1.6),new THREE.MeshBasicMaterial({map:dispT,fog:false}),0,-.35,-8.98);add(new THREE.BoxGeometry(.4,1.3,.3),std('#3a4150'),0,-1.7,-9.1);
-function drawDisp(txt,frac,col){const x=dispC.getContext('2d');x.fillStyle='#07080b';x.fillRect(0,0,512,300);x.fillStyle=col;x.font='900 150px Heebo,sans-serif';x.textAlign='center';x.textBaseline='middle';x.direction='ltr';x.fillText(txt,256,125);x.fillStyle='#2a2f3a';x.fillRect(46,225,420,34);x.fillStyle=col;x.fillRect(46,225,420*frac,34);dispT.needsUpdate=true;}
+function drawDisp(txt,frac,col){// Pixel looks out of the screen; he gets brighter with every cable
+  const x=dispC.getContext('2d'),B=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(40+a*15,40+b*15,w*15,h*15);},asleep=S.mode==='lose';
+  x.fillStyle='#07080b';x.fillRect(0,0,512,300);
+  x.globalAlpha=asleep?.45:.5+.5*frac;B('#ff3b30',1,0,7,1);B('#ff3b30',0,1,11,2);B('#ffcf9e',1,3,9,6);
+  if(asleep){B('#111',3,5.5,2,.5);B('#111',7,5.5,2,.5);}else{B('#111',3,4,1.2,2);B('#111',7,4,1.2,2);}
+  if(frac===1&&!asleep){B('#111',3,7,6,.7);B('#111',3.7,7.7,4.6,.5);}else B('#111',4.5,7.3,3,.5);
+  x.globalAlpha=1;x.fillStyle=col;x.font='900 96px Heebo,sans-serif';x.textAlign='center';x.textBaseline='middle';x.direction='ltr';x.fillText(txt,360,112);
+  x.fillStyle='#2a2f3a';x.fillRect(46,225,420,34);x.fillStyle=col;x.fillRect(46,225,420*frac,34);dispT.needsUpdate=true;}
 
 // racks. Local x of a rack point is measured from the aisle outwards (0..RW)
 const RI=1.95,RO=5.05,ZI=-1.3,ZO=.25,RW=Math.hypot(RO-RI,ZO-ZI),RTH=Math.atan2(ZO-ZI,RO-RI);
@@ -741,6 +752,37 @@ function drawCables(now,dt){
   sockets.forEach(s=>{const ok=s.by&&s.by.done;s.g.ring.emissiveIntensity=heldS.includes(s)?.55+.45*Math.sin(now/110):ok?.8:.3;s.g.scale.setScalar(heldS.includes(s)?1.08+.05*Math.sin(now/110):1);});
 }
 
+// ---------- story: every line Pixel says is here ----------
+const STORY={
+  idle:['פיקסל גר במכונה הזאת כבר ארבעים שנה','הלילה הכבלים נותקו, והוא נשאר בחושך','רק יד מבחוץ יכולה לחבר אותו מחדש'],
+  start:'מישהו שם? הסוללה שלי נגמרת! חברו כל כבל לשקע בצבע שלו',
+  duo:'עוד יד! ביחד זה ילך הרבה יותר מהר',
+  cable:{red:'יש אור! אני רואה אתכם',yellow:'יש קול! עכשיו אתם שומעים אותי',cyan:'הזיכרון חזר! אני זוכר את כל השלבים',green:'הרגליים שלי זזות! אני יכול לקפוץ',pink:'הלב שלי פועם!'},
+  heart:'נשאר רק הלב. הביאו את שני הקצוות לאמצע',
+  wrong:'איי! זה מדגדג. זה לא השקע הנכון',
+  knot:'אהה, סוף סוף אפשר לנשום',
+  half:'חצי סוללה. אתם מצליחים, תמשיכו',
+  low:'מהר, אני נרדם...',
+  away:'לאן הלכתם? אני עדיין כאן',
+  win:s=>s?`תודה! ${s===1?'נשארה שנייה אחת':`נשארו ${s} שניות`} בסוללה`:'תודה שהצלתם אותי!',
+  lose:n=>n===4?'חסר רק כבל אחד כדי להעיר אותו. מנסים שוב?':n?`${n===1?'כבל אחד כבר מחובר':n+' כבלים כבר חוברו'}. מנסים להעיר אותו שוב?`:'הוא מחכה ליד שתעיר אותו. מנסים שוב?'
+};
+const TALK={until:0,next:null,told:{},voice:false};
+function speak(t,now){$('say').lastElementChild.textContent=t;$('say').hidden=false;TALK.until=now+Math.max(2600,t.length*85);
+  if(TALK.voice)for(let i=0;i<5;i++)beep(pick([660,740,880,990]),.05,.45+i*.09,'square',.04);}// silent until the yellow cable gives him a voice
+function say(t,wait){const now=performance.now();if(wait&&now<TALK.until)TALK.next=t;else{TALK.next=null;speak(t,now);}}
+function sayOnce(k,wait){if(TALK.told[k])return;TALK.told[k]=true;say(STORY[k],wait);}
+function hush(){TALK.until=0;TALK.next=null;TALK.told={};TALK.voice=false;$('say').hidden=true;}
+function sayCable(c){const k=Object.keys(COL).find(k=>COL[k]===c.color);if(k==='yellow')TALK.voice=true;say(STORY.cable[k]);const d=doneList();if(!d[4]&&d.slice(0,4).every(Boolean))sayOnce('heart',true);}
+function storyStep(now,inside){
+  if(S.mode==='idle'){const t=STORY.idle[Math.floor((now-S.since)/4000)%STORY.idle.length];if($('idleSub').textContent!==t)$('idleSub').textContent=t;return;}
+  if(S.mode!=='play')return;
+  if(now>=TALK.until&&!$('say').hidden){if(TALK.next){const t=TALK.next;TALK.next=null;speak(t,now);}else $('say').hidden=true;}
+  if(inside===2)sayOnce('duo',true);
+  const all=+$('dur').value;if(all&&S.left<=10)sayOnce('low');else if(all&&S.left<=all/2)sayOnce('half',true);
+  if(inside)TALK.told.away=false;else if(now-S.empty>6000)sayOnce('away',true);
+}
+
 // ---------- rules ----------
 const GRAB=.72,PLUG=.62;
 const zOk=(H,p)=>!$('deep').checked||Math.abs(H.z-clamp(p.z,.35,1.25))<.32;
@@ -768,20 +810,20 @@ function letGo(H){
   if(c.rope.knot){buzz();note(H.i,'קודם צריך להתיר את הקשר');return;}
   if(s.by){buzz();note(H.i,'השקע תפוס. נתק קודם את הכבל שבו');return;}
   c.state='plug';c.at=s;s.by=c;
-  if(s===c.sock){c.done=true;sparks(s.tip,26,c.color,3);beep(784,.12);beep(988,.12,.1);beep(1319,.25,.2);note(H.i,'מחובר!');checkWin();}
-  else{sparks(s.tip,60);noise(.35,.4);buzz();shake=.25;note(H.i,'שקע לא נכון! נתק ונסה שוב',3000);}
+  if(s===c.sock){c.done=true;sayCable(c);sparks(s.tip,26,c.color,3);beep(784,.12);beep(988,.12,.1);beep(1319,.25,.2);note(H.i,'מחובר!');checkWin();}
+  else{say(STORY.wrong);sparks(s.tip,60);noise(.35,.4);buzz();shake=.25;note(H.i,'שקע לא נכון! נתק ונסה שוב',3000);}
 }
 function checkKnot(c){
   const k=c.rope.knot;if(!k||c.untie)return;
   const a=scr(c.pos),b=scr(k.c),x=(a.x-b.x)*k.dir;
-  if(c.prevX!=null&&c.prevX<0&&x>=0&&Math.abs(a.y-b.y)<.62){c.untie=true;sparks(k.c,24,c.color,2.5);[523,659,784,1047].forEach((f,i)=>beep(f,.1,i*.06,'triangle'));c.hold.forEach(H=>note(H.i,'הקשר נפתח!'));}
+  if(c.prevX!=null&&c.prevX<0&&x>=0&&Math.abs(a.y-b.y)<.62){c.untie=true;say(STORY.knot);sparks(k.c,24,c.color,2.5);[523,659,784,1047].forEach((f,i)=>beep(f,.1,i*.06,'triangle'));c.hold.forEach(H=>note(H.i,'הקשר נפתח!'));}
   c.prevX=x;
 }
 function checkJoin(){
   const e=cables.filter(c=>c.shared);if(e.length<2||e[0].done)return;
   if(!e.every(c=>c.state==='hold'||c.state==='clip')||e.every(c=>c.state==='clip'))return;
   const a=scr(e[0].pos),b=scr(e[1].pos);
-  if(Math.hypot(a.x-b.x,a.y-b.y)<.85){e.forEach(c=>{c.hold.forEach(H=>{H.cable=null;H.used=true;note(H.i,'חיברתם באוויר!');});c.hold=[];c.state='join';c.done=true;});clipA.c=null;sparks(e[0].pos,70,COL.pink,5);[523,784,1047,1568].forEach((f,i)=>beep(f,.16,i*.09));checkWin();}
+  if(Math.hypot(a.x-b.x,a.y-b.y)<.85){e.forEach(c=>{c.hold.forEach(H=>{H.cable=null;H.used=true;note(H.i,'חיברתם באוויר!');});c.hold=[];c.state='join';c.done=true;});clipA.c=null;sayCable(e[0]);sparks(e[0].pos,70,COL.pink,5);[523,784,1047,1568].forEach((f,i)=>beep(f,.16,i*.09));checkWin();}
 }
 function checkWin(){if(showProgress()===5&&S.mode==='play')setMode('win');}
 const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
@@ -789,11 +831,12 @@ let shake=0;
 function setMode(m){
   const now=performance.now();S.mode=m;S.since=now;S.empty=now;
   $('ovIdle').hidden=m!=='idle';$('ovWin').hidden=m!=='win';$('ovLose').hidden=m!=='lose';
+  hush();
   if(m==='idle')newRound();
-  if(m==='play'){S.t0=now;[392,523,659].forEach((f,i)=>beep(f,.12,i*.1));}
+  if(m==='play'){S.t0=now;sayOnce('start');[392,523,659].forEach((f,i)=>beep(f,.12,i*.1));}
   if(m==='win'||m==='lose')hands.forEach(H=>{if(H.cable){const c=H.cable;H.cable=null;c.hold=[];c.state='free';}});
-  if(m==='win'){$('winSub').textContent=S.left?`נשארו ${Math.ceil(S.left)} שניות. עבודת צוות מעולה!`:'עבודת צוות מעולה!';[523,659,784,1047,784,1047,1319].forEach((f,i)=>beep(f,.18,.3+i*.13,'square',.09));for(let i=0;i<4;i++)setTimeout(()=>sparks(V(rnd(-4,4),rnd(0,2),.8),45,pick(RAINBOW),5),i*350);}
-  if(m==='lose'){const n=showProgress();$('loseSub').textContent=n===4?'חסר רק כבל אחד. מנסים שוב?':`חוברו ${n} מתוך 5 כבלים. מנסים שוב?`;drawDisp('ERR',1,'#ff4a5c');shake=.8;noise(.7,.5);[330,262,196,131].forEach((f,i)=>beep(f,.3,.15+i*.2,'sawtooth',.13));sockets.forEach(s=>sparks(s.tip,45));}
+  if(m==='win'){$('winSub').textContent=STORY.win(Math.ceil(S.left));[523,659,784,1047,784,1047,1319].forEach((f,i)=>beep(f,.18,.3+i*.13,'square',.09));for(let i=0;i<4;i++)setTimeout(()=>sparks(V(rnd(-4,4),rnd(0,2),.8),45,pick(RAINBOW),5),i*350);}
+  if(m==='lose'){const n=showProgress();$('loseSub').textContent=STORY.lose(n);drawDisp('zzz',n/5,'#ff4a5c');shake=.8;noise(.7,.5);[330,262,196,131].forEach((f,i)=>beep(f,.3,.15+i*.2,'sawtooth',.13));sockets.forEach(s=>sparks(s.tip,45));}
 }
 function hint(H,now){
   if(NOTE[H.i].u>now)return NOTE[H.i].t;
@@ -810,7 +853,7 @@ function hint(H,now){
   return 'קרב את היד לתקע';
 }
 function rules(now,dt){
-  const inside=hands.filter(H=>H.in);if(inside.length)S.empty=now;
+  const inside=hands.filter(H=>H.in);if(inside.length)S.empty=now;storyStep(now,inside.length);
   if(S.mode==='idle'){if(inside.some(H=>H.since>S.since||now-S.since>3000))setMode('play');}
   if(S.mode==='play'){
     if(+$('dur').value){S.left-=dt;if(S.left<=10&&Math.ceil(S.left)!==lastBeep&&S.left>0){lastBeep=Math.ceil(S.left);beep(880,.06,0,'square',.07);}if(S.left<=0){S.left=0;setMode('lose');return;}}
