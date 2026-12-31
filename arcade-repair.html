@@ -106,7 +106,7 @@ kbd{background:#15181f;border:1px solid var(--line);border-radius:4px;padding:0 
   <label class="check"><input type="checkbox" id="help"> טקסט עזרה על המסך (לבדיקה)</label>
   <div><label for="voice">הקול של הפרצוף</label><div class="row"><select id="voice"></select><button id="voiceTry">נסה</button></div></div>
   <label class="check"><input type="checkbox" id="kbd" checked> עכבר ומקלדת (לבדיקה)</label>
-  <div class="note">עכבר: לחיצה מכניסה יד, לחיצה ארוכה היא אגרוף. <kbd>1</kbd> יד ימין, <kbd>2</kbd> יד שמאל. היד השנייה נשארת במקום, כך שאפשר להחזיק שני כבלים לבד. <kbd>0</kbd> מוציא את הידיים.<br>מקלדת, ימין: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ו<kbd>רווח</kbd>. שמאל: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> ו־<kbd>Enter</kbd>.</div>
+  <div class="note">עכבר: לחיצה מכניסה יד, לחיצה ארוכה היא אגרוף. <kbd>1</kbd> יד ימין, <kbd>2</kbd> יד שמאל. היד השנייה נשארת במקום, כך שאפשר להחזיק שני כבלים לבד. <kbd>0</kbd> מוציא את הידיים.<br>מקלדת, ימין: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ו<kbd>רווח</kbd>. שמאל: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> ו־<kbd>Enter</kbd>. עומק בקובייה ובמבוך: גלגלת העכבר, או <kbd>Q</kbd><kbd>E</kbd> ו־<kbd>U</kbd><kbd>O</kbd>.<br>במקלדת המספרים: <kbd>6</kbd> למשחק הבא, <kbd>4</kbd> למשחק הקודם.</div>
   <h2>לדים (micro:bit)</h2>
   <button id="ledBtn">חבר micro:bit</button>
   <div id="ledSt" class="note">לא מחובר. מחברים את ה־micro:bit ב־USB ולוחצים על הכפתור.</div>
@@ -128,6 +128,9 @@ kbd{background:#15181f;border:1px solid var(--line);border-radius:4px;padding:0 
   <div><label for="maxDet">זיהויים בכל פריים</label><select id="maxDet"><option value="all">ללא הגבלה</option><option value="2">2 (תורנות)</option><option value="1">1 (תורנות)</option></select></div>
 </aside>
 </main>
+<script src="games/levers.js"></script>
+<script src="games/cube.js"></script>
+<script src="games/maze.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -485,10 +488,13 @@ const holes=[1,-1].map((s,i)=>{const g=new THREE.Group();g.position.set(s*5.12,-
   add(new THREE.CircleGeometry(.93,40),new THREE.MeshBasicMaterial({color:'#08090c'}),0,0,-.02,g);
   return {g,m};});
 
+// everything built so far belongs to the cable game
+const room=new THREE.Group();[...scene.children].filter(o=>!o.isLight).forEach(o=>room.add(o));scene.add(room);
+
 // ---------- the face: a hologram head made of points and lines ----------
 // Face surface: MediaPipe canonical face model (Apache 2.0). Skull, ears and neck are generated around it.
 const HEAD={g:new THREE.Group(),k:0,yaw:0,pitch:0,gx:0,gy:0,jaw:0,blink:0,nextBlink:0,smile:0,brow:0,glitch:0,focus:null,focusT:0,
-  u:{uYaw:{value:0},uPitch:{value:0},uRoll:{value:0},uJaw:{value:0},uSmile:{value:0},uBrow:{value:0},uBlink:{value:0},uGl:{value:0},uT:{value:0},uPx:{value:900},uGaze:{value:new THREE.Vector2()},uCol:{value:new THREE.Color()}}};
+  u:{uYaw:{value:0},uPitch:{value:0},uRoll:{value:0},uJaw:{value:0},uSmile:{value:0},uBrow:{value:0},uBlink:{value:0},uGl:{value:0},uT:{value:0},uPx:{value:900},uGaze:{value:new THREE.Vector2()},uLin:{value:1},uCol:{value:new THREE.Color()}}};
 const RAW=h=>new THREE.Color().setStyle(h,THREE.LinearSRGBColorSpace),CYAN=RAW('#16b4ff'),RED=RAW('#ff2a3c');HEAD.u.uCol.value.copy(CYAN);
 {
   const b64=t=>new Int16Array(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer),FV=b64('AACy8lwXAACZ+zQdAADX96oXMP67A+oZAAAx/qMdAABuAUscAACpCZ0WY+8SCtAMAACzD6UUAAAWEwkVAABGIIIRAACF8ekWAACy8MEVAABm8GMUAABC7h0VAAB27ZkVAABk7OEVAAAL658VAAD6588TAAAj+sgbYP5G+jAZUOQ7FWQAu/X0BwgPgvPCB9UOQfH3Bz4Oju53CVMMjPeOCAwPePOYDBQQjvWFDPwPX/FdDIQPv+/zC4gOOuyOB9gKJff+4iYRou5oCmUM0ePXCEkAWOkuCZwI4/Qv/VEROf3/8vUWov2r8EUVaPpT8ngVhfgl8aUTlft68EYU5PkN8OoSpvV07FwQVf66+8EcEP4k/hAde+sqDyMNSfnPA84Rt/lR/LYWjfmd/c0VYu1C/c8NIv4oAb0bafGcEcYRE+7OENAPeefXGZIFO/suEPITb/ccDKEP4fP/7gAQwOVL7S/5Vvvl+moWJv3G+ckWaPYJ77wQY/cv70IQhuzCEqgOyPkW+1EVq/WtEToTOPXtE5gTPPJGH5EOIOpTFqQKCPSmGbIRp+mfEA8LGueyEjgGX/2Y8WoWEfs08SoVO/mP8IkT7PtH+h4W7/YX76IQ9/eC7qkRl/dM78YPTfz1+3AZQ/o88P0RAPxq8D8T6/1n8BIU/vwx6HoTRP1U60gVYv2q7IYVif2p7UkVuf1a7twU//m57okSsPmE7s4SP/n17fYS0fgj7dgSwPbe8wQTiuLn+4H2AABE+ckZ3fjQ7i8RdvjE7pERq/0i+OoWgvpO+XkUav3l+OgW2vY8AsYQAfNpABIQQvlp/JkU8+s+HWQKRe6wGGMObfD1E3IRhvfA6mgRjPqUE8QUrPnHGTkTnfgsILMQnO+7CC8Nm+mEBYAJvPg0CQMPg+wDDAwM6fqIBd8S5vpf/RAZv+apA5oGdeuyA54LsO7SAsMNG/NeAyEPgvZrBMcP4/i8BYAQzf0ECb8VPufv/VkHLOqIDIAKDf9J+p8btflTAR8TweE9CSv4kfo7B2ERBvku/PISwe1oCgwMyvrk/tEXmeO19DT3wPgZCq4OZfxJABAad+wJ6GUHI+z148sCCeTU/Lj/LemA65wDQeVPDtUCk/a93xcQTP9m+a0ZyPdc/9YR+Oa8CBkGqvE4CTMOl/P2CMAObPcK7oARpedo+IAG8/qw2/4PdfOr3vIKG/DH4IUHAACRGaMTAABF26gQXPUMCcEOEPdfCXIOMvjBCWkODuhHDfcHEPdHC78OXPWSCyAPl/OUCyUPqvFwC4wOTvApC5sNfOILECD8TvC0CXENAAAm9iwXEPmE9V0UOvti+0AXJf0X9rcWAADHDHQU2e+r5HAKEPMT4jcN3vpA3l4Sy+iw54n9Mvi4CqAOe/zVBHoWAADD3RsT+/by3BkO1uR49n3/tfuV7gEUY/sc7kYUGPtM7XUU0/oN7FUU9vlF6ZYSXvio71ARuvfX78sRE/ct8OYR3vSu8YURYetB9y0LTfx0B00U3vohDIcQDPksCyoPy/j975cQxOpC8D4IAv1uDP0Sbfgq5qkRAAAjBHca+/0wBgQYAADABq0YIfvmADEWAAD64D0UAACx5CEUGvzt5HQTJ/P56tQO+Pbi+e4RiPUg6AAQB/H/+SoQbvQe91kR3e6F9TwOP/tm4WkT+vl3/1EU2vBm6O8M9PNm5eYOXfFo7o4OMuh688EFE+6H7acLSeab8EYAW/KE8yIQGPsiA7wUmvta/IsZXfqJ+xEXZfzv/VsbJfnJDegQt/WCDg0RxPKKDtUQFPBbDuwP8e2TDT4OzOvoCW8Kf+P7As//ne1zBiYMGPDFBZUNOvO/BZQOIPZRBhkPTfhDB3oP1PkyCPUPEOKhAnz2i/rE+v4Vi/yTAlkYAf04/KYbNP7K+oMaE/3U+44aLPvO+WgVff5++i4bwP64+W0ZmPn8CRgPGPujCWwQ+ftPCQgSY+/UCvMMTu5eCwwN0AG7A+oZnRASCtAMoAFG+jAZsBs7FWQARQr0BwgPfgzCB9UOvw73Bz4OchF3CVMMdAiOCAwPiAyYDBQQcgqFDPwPoQ5dDIQPQRDzC4gOxhOOB9gK2wj+4iYRXhFoCmUMLxzXCEkAqBYuCZwIHQsv/VERxwL/8vUWXgKr8EUVmAVT8ngVewcl8aUTawR68EYUHAYN8OoSWgp07FwQqwG6+8Ec8AEk/hAdhRQqDyMNtwbPA84RSQZR/LYWcwad/c0VnhJC/c8N3gEoAb0blw6cEcYR7RHOENAPhxjXGZIFxQQuEPITkQgcDKEPHwz/7gAQQBpL7S/5qgTl+moW2gLG+ckWmAkJ77wQnQgv70IQehPCEqgOOAYW+1EVVQqtEToTyArtE5gTxA1GH5EO4BVTFqQK+AumGbIRWRafEA8L5hiyEjgGoQKY8WoW7wQ08SoVxQaP8IkTFARH+h4WEQkX76IQCQiC7qkRaQhM78YPswP1+3AZvQU88P0RAARq8D8TFQJn8BIUAgMx6HoTvAJU60gVngKq7IYVdwKp7UkVRwJa7twUAQa57okSUAaE7s4SwQb17fYSLwcj7dgSQAne8wQTdh3n+4H2IwfQ7i8RigfE7pERVQIi+OoWfgVO+XkUlgLl+OgWJgk8AsYQ/wxpABIQvgZp/JkUDRQ+HWQKuxGwGGMOkw/1E3IRegjA6mgRdAWUE8QUVAbHGTkTYwcsILMQZBC7CC8NZRaEBYAJRAc0CQMPfRMDDAwMFwWIBd8SGgVf/RAZQRmpA5oGixSyA54LUBHSAsMN5QxeAyEPfglrBMcPHQe8BYAQMwIECb8Vwhjv/VkH1BWIDIAK8wBJ+p8bSwZTAR8TPx49CSv4bwU7B2ER+gYu/PISPxJoCgwMNgXk/tEXZxy19DT3QAcZCq4OmwNJABAaiRMJ6GUH3RP148sC9xvU/Lj/0xaA65wDvxpPDtUCbQm93xcQtABm+a0ZOAhc/9YRCBm8CBkGVg44CTMOaQz2CMAOlAgK7oARWxho+IAGDQWw2/4Piwyr3vIK5Q/H4IUHpAoMCcEO8AhfCXIOzgfBCWkO8hdHDfcH8AhHC78OpAqSCyAPaQyUCyUPVg5wC4wOsg8pC5sNhB0LECD8sg+0CXEN8AaE9V0UxgRi+0AX2wIX9rcWJxCr5HAK8AwT4jcNIgVA3l4SNRew54n9zge4CqAOhQPVBHoWBQny3BkOKht49n3/SwSV7gEUnQQc7kYU6ARM7XUULQUN7FUUCgZF6ZYSogeo71ARRgjX78sR7Qgt8OYRIguu8YURnxRB9y0LswN0B00UIgUhDIcQ9AYsCyoPNQf975cQPBVC8D4I/gJuDP0Skwcq5qkRBQIwBgQY3wTmADEW5gPt5HQT2Qz56tQOCAni+e4ReAog6AAQ+Q7/+SoQkgse91kRIxGF9TwOwQRm4WkTBgZ3/1EUJg9m6O8MDAxm5eYOow5o7o4Ozhd688EF7RGH7acLtxmb8EYApQ2E8yIQ6AQiA7wUZgRa/IsZowWJ+xEXmwPv/Vsb2wbJDegQSQqCDg0RPA2KDtUQ7A9bDuwPDxKTDT4ONBToCW8KgRz7As//YxJzBiYM6A/FBZUNxgy/BZQO4AlRBhkPswdDB3oPLAYyCPUP8B2hAnz2dQXE+v4VdQOTAlkY/wI4/KYbzAHK+oMa7QLU+44a1ATO+WgVgwF++i4bQAG4+W0ZaAb8CRgP6ASjCWwQBwRPCQgSnRDUCvMMshFeCwwN'),FF=b64('rQCbAIUA9gAhAAcAfgGOAWoBBwHSAfkANAGfAUQBTgBfAL8AZAGFAQgBfwAiAKIAcAEIAYUBiwCiACIACwEAAC4BJQBIAAAACwAuAQAACwAAAEgAXQHDAV4BeAB5AOcAxAFeAcMB6ADnAHkACwEuAQ0BJQAnAEgALwENAS4BSQBIACcAZQFXAV4BgAB5AHIAFQFeAVcBLwByAHkAXgHEAWUBeQCAAOgAxQFlAcQB6QDoAIAAKwFNASkBRQBDAGgATAEpAU0BZwBoAEMArwCYAIwBrwCrAJgAeQGMAZgAlACYAKsAfQGAAX4BmgCbAJ0AjgF+AYABrQCdAJsAGAFbAUoBMgBlAHYAXAFKAVsBdwB2AGUADQEvAQ4BJwAoAEkAMAEOAS8BSgBJACgACQBQAZcACQCXAGsAUQGXAFABbABrAJcAWAEWAWgBcwCDADAAFwFoARYBMQAwAIMABgGvAaIBIADCANMAqAGiAa8BzADTAMIAMAGYAQ4BSgAoALgAmQEOAZgBuQC4ACgAEAE2AZcBKgC3AFAAnwGXATYBvwBQALcAQgEOAZoBXAC6ACgAmQGaAQ4BuQAoALoAWwHBAVwBdgB3AOUAwgFcAcEB5gDlAHcAsgGwAa4B1gDSANQApgGuAbABygDUANIAOQE6ARIAUwASAFQAEQASADoBEQBUABIAMwF3ATIBTQBMAJIAIwEyAXcBPQCSAEwAAwGDAQQBHQAeAKAAhAEEAYMBoQCgAB4AHgGeAYABOACdAL4AjgGAAZ4BrQC+AJ0AogGoAZYBwgC2AMwATwGWAagBagDMALYAbwGgAWwBigCHAMAAsgFsAaAB1gDAAIcAhwGnAUcBpQBiAMsAZgFHAacBgQDLAGIAKgEtARwBRAA2AEcA+wAcAS0BFQBHADYABAATAQUABAAFAC0AGQEFABMBMwAtAAUA/gB1Af0AGAAXAJAAdgH9AHUBkQCQABcAQAFBATMBWgBNAFsAdwEzAUEBkgBbAE0AGAGpAZsBMgC7AM0AqwGbAakBzwDNALsApQE5AcgAyQDIAFMAEgDIADkBEgBTAMgATwFBAZYBagC2AFsAlQGWAUEBtQBbALYAlQFBAZQBtQC0AFsAQAGUAUEBWgBbALQAEQA6ARAAEQAQAFQAOwEQADoBVQBUABAAqQEKAaoBzQDOACQApwGqAQoBywAkAM4AcQGMAZABjACwAKsAeQGQAYwBlACrALAAhwENAUIBpQBcACcADgFCAQ0BKAAnAFwAoQHRAZ0BwQC9APUA0AGdAdEB9AD1AL0AAQECAYIBGwCfABwAgQGCAQIBngAcAJ8ABAGEAdMBHgD3AKEA0gHTAYQB9gChAPcA+ADIAaMBAwDEAOwAjwGjAcgBrgDsAMQATQEqAUwBaABnAEQAHAFMASoBNgBEAGcAHQEIAKEBNwDBAAgAqAChAQgAqAAIAMEAVAEFAVoBbwB1AB8AwAFaAQUB5AAfAHUAHQGhAbkBNwDdAMEAnQG5AaEBvQDBAN0ARwHMAUYBYgBhAPAASAFGAcwBYwDwAGEAFQFjAUkBLwBkAH4AcwFJAWMBjgB+AGQANQGIAbYBTwDaAKYAtwG2AYgB2wCmANoAfQF+AQABmgAaAJsAVQEAAX4BcACbABoAaAEXAaQBgwDGADEArQGkARcB0QAxAMYAbQFsAXsBiACWAIcAigF7AWwBqQCHAJYAYwEVAbUBfgDZAC8AVwG1ARUBcgAvANkAuwG8ARoB3wA0AOAAGwEaAbwBNQDgADQAGQETAWsBMwCGAC0AuAFrARMB3AAtAIYArwEGAYsB0wCqACAAcQGLAQYBjAAgAKoAUQErAVIBbABtAEUAKQFSASsBQwBFAG0ATwERAUEBagBbACsAdwFBAREBkgArAFsAXAHCAV0BdwB4AOYAwwFdAcIB5wDmAHgA0wFnAVYB9wBxAIIAvgFWAWcB4gCCAHEAGgEbAU4BNABpADUAJQFOARsBPwA1AGkA+gDKAc4BFADyAO4AzQHOAcoB8QDuAPIAFAFhASwBLgBGAHwAfwEsAWEBnAB8AEYARQEkAUQBYABfAD4ANAFEASQBTgA+AF8AGwEUASUBNQA/AC4ALAElARQBRgAuAD8AvwEIAVkB4wB0ACIAdAFZAQgBjwAiAHQAYAFZAVoBewB1AHQAVAFaAVkBbwB0AHUAAQATABIBAQAsABMAYgESARMAfQATACwA+AAZAcgBAwDsADMAawHIARkBhgAzAOwAqQGqAasBzQDPAM4AtAGrAaoB2ADOAM8AfAF9AfwAmQAWAJoAAAH8AH0BGgCaABYAhwGJAQ0BpQAnAKcACwENAYkBJQCnACcAxwCsAcgAxwDIANAApQHIAKwByQDQAMgASgFJAQoBZQAkAGQAcwEKAUkBjgBkACQApgGwAREBygArANQAHwERAbABOQDUACsAIgH6AEgBPABjABQAzgFIAfoA8gAUAGMAAgEeAYEBHACeADgAgAGBAR4BnQA4AJ4AVgG+AWEBcQB8AOIACQFhAb4BIwDiAHwAAQGCAQMBGwAdAJ8AgwEDAYIBoACfAB0ArgGmAa8B0gDTAMoAqAGvAaYBzADKANMAvQFWARQB4QAuAHEAYQEUAVYBfABxAC4AqAGmAU8BzABqAMoAEQFPAaYBKwDKAGoAMgEkATMBTABNAD4ARQEzASQBYAA+AE0AbgG/AWABiQB7AOMAWQFgAb8BdADjAHsALgEMAS8BSABJACYADwEvAQwBKQAmAEkAcwFmAQoBjgAkAIEApwEKAWYBywCBACQARwEmAcwBYgDwAEAAxwHMASYB6wBAAPAAJgFLARYBQAAwAGYAFwEWAUsBMQBmADAALwEPATABSQBKACkAEAEwAQ8BKgApAEoAqwG0AbIBzwDWANgAsAGyAbQB1ADYANYAMAEQAZgBSgC4ACoAlwGYARABtwAqALgAigGuAYsBqQCqANIArwGLAa4B0wDSAKoAiwFxAXoBqgCVAIwAkAF6AXEBsACMAJUAKAFOASsBQgBFAGkATQErAU4BaABpAEUAoQGoAF8BwQB6AKgABgBfAagABgCoAHoAGAGbAWABMgB7ALsAeAFgAZsBkwC7AHsAPwFAAUUBWQBgAFoAMwFFAUABTQBaAGAAHQEnAVABNwBrAEEAKAFQAScBQgBBAGsAlAFAAZMBtACzAFoAPwGTAUABWQBaALMASgFcAUkBZQBkAHcAXQFJAVwBeAB3AGQATgElAU0BaQBoAD8AKgFNASUBRAA/AGgAQwHGAW4BXQCJAOoAvwFuAcYB4wDqAIkAEAA7AQ8AEAAPAFUAPAEPADsBVgBVAA8ArQEXAWYB0QCBADEASwFmARcBZgAxAIEADwA8AQ4ADwAOAFYAPQEOADwBVwBWAA4ACAAdAQkACAAJADcAUAEJAB0BawA3AAkASQFdARUBZAAvAHgAXgEVAV0BeQB4AC8A/AD9AHwBFgCZABcAdgF8Af0AkQAXAJkAkgGTAT4BsgBYALMAPwE+AZMBWQCzAFgAXwEGAKMBegDEAAYAxQCjAQYAxQAGAMQARAE+AUUBXwBgAFgAPwFFAT4BWQBYAGAAjQFvAW0BrACIAIoAbAFtAW8BhwCKAIgAIAGzAY0BOgCsANcAbwGNAbMBigDXAKwAtgG3AVgB2gBzANsAFgFYAbcBMADbAHMADwE3ARABKQAqAFEANgEQATcBUABRACoABQAZAcMABQDDADMA+ADDABkBAwAzAMMAEQEfAXcBKwCSADkAIwF3AR8BPQA5AJIAjAGsAa8AqwCvANAAxwCvAKwBxwDQAK8ADAE4AQ8BJgApAFIANwEPATgBUQBSACkAvAG9ARsB4AA1AOEAFAEbAb0BLgDhADUA/gBTAXUBGACQAG4AhgF1AVMBowBuAJAAJwEaASgBQQBCADQATgEoARoBaQA0AEIAWgHAAVsBdQB2AOQAwQFbAcAB5QDkAHYAxgFkAb8B6gDjAH8ACAG/AWQBIgB/AOMAUAEoAVEBawBsAEIAKwFRASgBRQBCAGwAlwBRAQoAlwAKAGwAUgEKAFEBbQBsAAoAFgG3ASYBMABAANsAxwEmAbcB6wDbAEAAlwGfASQBtwA+AL8ANAEkAZ8BTgC/AD4AZgFzAa0BgQDRAI4AYwGtAXMBfgCOANEAWQF0AVQBdABvAI8ACQFUAXQBIwCPAG8AhAGGAdIBoQD2AKMA+QDSAYYBBwCjAPYAYAFaARgBewAyAHUAWwEYAVoBdgB1ADIAJwG6ARoBQQA0AN4AuwEaAboB3wDeADQAEwBeAGIBEwB9AF4AcgFiAV4AjQBeAH0AJwEdAboBQQDeADcAuQG6AR0B3QA3AN4AowHFAPgAxAADAMUAwwD4AMUAwwDFAAMAZwEHAf8AggAZACEA+QD/AAcBBwAhABkAEwESAbgBLQDcACwAyQG4ARIB7QAsANwALAF/AS0BRgBHAJwAcAEtAX8BiwCcAEcAoQFfAdEBwQD1AHoAnAHRAV8BvAB6APUA0gEHAdMB9gD3ACEAZwHTAQcBggAhAPcAhQH7AHABogCLABUALQFwAfsARwAVAIsAdgGCAXwBkQCZAJ8AgQF8AYIBngCfAJkAewGKAXoBlgCVAKkAiwF6AYoBqgCpAJUAXwGjAZwBegC8AMQAjwGcAaMBrgDEALwAqgFCAbQBzgDYAFwAmgG0AUIBugBcANgAgwF1AYQBoAChAJAAhgGEAXUBowCQAKEAiQFGAaQApwCkAGEAAgCkAEYBAgBhAKQAYgFyAc0BfQDxAI0AzgHNAXIB8gCNAPEAAAALAaQAAACkACUAiQGkAAsBpwAlAKQACwAMAC4BCwBIAAwADAEuAQwAJgAMAEgAggF2AYMBnwCgAJEAdQGDAXYBkACRAKAADAANAAwBDAAmAA0AOAEMAQ0AUgANACYAJQEsASoBPwBEAEYALQEqASwBRwBGAEQAVAEJAQUBbwAfACMAvgEFAQkB4gAjAB8AfAGBAX0BmQCaAJ4AgAF9AYEBnQCeAJoAGAFKAakBMgDNAGUACgGpAUoBJABlAM0ApwGHAaoBywDOAKUAQgGqAYcBXAClAM4ArQFjAaQB0QDGAH4AtQGkAWMB2QB+AMYAhwFHAYkBpQCnAGIARgGJAUcBYQBiAKcAyQG2AbgB7QDcANoAWAG4AbYBcwDaANwAfgFqAVUBmwBwAIUAzwFVAWoB8wCFAHAAyQHNAcsB7QDvAPEAygHLAc0B7gDxAO8AsgGuAWwB1gCHANIAigFsAa4BqQDSAIcAngHPAY4BvgCtAPMAagGOAc8BhQDzAK0ABgGsAXEBIACMANAAjAFxAawBqwDQAIwAyQESAc0B7QDxACwAYgHNARIBfQAsAPEAPAGTAT0BVgBXALMAkgE9AZMBsgCzAFcAOwGUATwBVQBWALQAkwE8AZQBswC0AFYAOgGVATsBVABVALUAlAE7AZUBtAC1AFUAOQGWAToBUwBUALYAlQE6AZYBtQC2AFQAogGWAaUBwgDJALYAOQGlAZYBUwC2AMkAbgGRAUMBiQBdALEAaQFDAZEBhACxAF0AmAGXATIBuABMALcAJAEyAZcBPgC3AEwAmAEyAZkBuAC5AEwAIwGZATIBPQBMALkAmgGZAR8BugA5ALkAIwEfAZkBPQC5ADkAtAGaAbAB2ADUALoAHwGwAZoBOQC6ANQAsgGgAasB1gDPAMAAmwGrAaABuwDAAM8ACAFwAXQBIgCPAIsAfwF0AXABnACLAI8AyQHLAbYB7QDaAO8ANQG2AcsBTwDvANoAYAF4AW4BewCJAJMAkQFuAXgBsQCTAIkABAABABMBBAAtAAEAEgETAQEALAABAC0ArAEGAaUB0ADJACAAogGlAQYBwgAgAMkARwFmASYBYgBAAIEASwEmAWYBZgCBAEAAbwGzAaABigDAANcAsQGgAbMB1QDXAMAAxwG3ASEB6wA7ANsAiAEhAbcBpgDbADsASAHOAUYBYwBhAPIAcgFGAc4BjQDyAGEARgFyAQIAYQACAI0AXgACAHIBXgCNAAIAzAHHATEB8ABLAOsAIQExAccBOwDrAEsAwAFTAcEB5ADlAG4A/gDBAVMBGABuAOUABQG+Af8AHwAZAOIAZwH/AL4BggDiABkAwQH+AMIB5QDmABgA/QDCAf4AFwAYAOYAwgH9AMMB5gDnABcA/ADDAf0AFgAXAOcAwwH8AMQB5wDoABYAAAHEAfwAGgAWAOgAAAFVAcQBGgDoAHAAxQHEAVUB6QBwAOgAnQHQAZ4BvQC+APQAzwGeAdAB8wD0AL4AuQGdAR4B3QA4AL0AngEeAZ0BvgC9ADgAuQEeAboB3QDeADgAAgG6AR4BHAA4AN4AugECAbsB3gDfABwAAQG7AQIBGwAcAN8AvAG7AQMB4AAdAN8AAQEDAbsBGwDfAB0AAwEEAbwBHQDgAB4AvQG8AQQB4QAeAOAABAHTAb0BHgDhAPcAVgG9AdMBcQD3AOEA+gA1AcoBFADuAE8AywHKATUB7wBPAO4AIgExAYgBPACmAEsAIQGIATEBOwBLAKYAzAExAUgB8ABjAEsAIgFIATEBPABLAGMAeAGxAZEBkwCxANUAswGRAbEB1wDVALEA+gAiATUBFABPADwAiAE1ASIBpgA8AE8AmwGgAXgBuwCTAMAAsQF4AaAB1QDAAJMAVQHPAcUBcADpAPMA0AHFAc8B9ADzAOkAxQHQAWUB6QCAAPQA0QFlAdAB9QD0AIAAnAFXAdEBvAD1AHIAZQHRAVcBgAByAPUAtQFXAY8B2QCuAHIAnAGPAVcBvAByAK4AawG4AWgBhgCDANwAWAFoAbgBcwDcAIMAyAGkAY8B7ACuAMYAtQGPAaQB2QDGAK4AyAFrAaQB7ADGAIYAaAGkAWsBgwCGAMYAaQGRASABhAA6ALEAswEgAZEB1wCxADoAYQEJAX8BfACcACMAdAF/AQkBjwAjAJwA/wD5AFMBGQBuAAcAhgFTAfkAowAHAG4ABQH/AMABHwDkABkAUwHAAf8AbgAZAOQADgA9AQ0ADgANAFcAOAENAD0BUgBXAA0APQGSATgBVwBSALIANwE4AZIBUQCyAFIAkgE+ATcBsgBRAFgANgE3AT4BUABYAFEAPgFEATYBWABQAF8AnwE2AUQBvwBfAFAA');
@@ -545,7 +551,7 @@ const RAW=h=>new THREE.Color().setStyle(h,THREE.LinearSRGBColorSpace),CYAN=RAW('
     vI*=.75+.25*sin(uT*2.+vR*40.);gl_PointSize=max(2.,uPx*aB.z*.62/-mv.z);
     #endif
     gl_Position=projectionMatrix*mv;}`;
-  const mat=(fs,def)=>new THREE.ShaderMaterial({uniforms:HEAD.u,vertexShader:VS,fragmentShader:`uniform vec3 uCol;varying float vI,vR;void main(){${fs}}`,defines:def||{},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  const mat=(fs,def)=>new THREE.ShaderMaterial({uniforms:HEAD.u,vertexShader:VS,fragmentShader:`uniform vec3 uCol;uniform float uLin;varying float vI,vR;void main(){${fs}gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(uLin));}`,defines:def||{},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
   const pts=new THREE.Points(mk(P.map((_,i)=>i)),mat('float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(.42,.1,d)+.4*pow(max(0.,1.-d),2.);gl_FragColor=vec4(mix(uCol,vec3(.8,1.,1.),clamp(vI*.55-.1+vR*.2,0.,.8)),1.)*a*min(vI,1.5);'));
   const lin=new THREE.LineSegments(mk(L.flat()),mat('gl_FragColor=vec4(uCol,1.)*min(vI+.12,1.4)*.6;'));
   const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute([-3.15,2.62,4,3.15,2.62,4],3));eg.setAttribute('normal',new THREE.Float32BufferAttribute([-.25,0,1,.25,0,1],3));eg.setAttribute('aA',new THREE.Float32BufferAttribute([1,0,0,0,1,0,0,0],4));eg.setAttribute('aB',new THREE.Float32BufferAttribute([0,0,1,0,0,0,1,0],4));
@@ -554,14 +560,24 @@ const RAW=h=>new THREE.Color().setStyle(h,THREE.LinearSRGBColorSpace),CYAN=RAW('
 }
 // in front of everything on the opening screen, at the back of the aisle during a game
 const over=new THREE.Scene(),veil=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.MeshBasicMaterial({color:'#04060b',transparent:true,depthWrite:false}));veil.position.z=-6;veil.renderOrder=1;over.add(veil,HEAD.g);
+// fisheye lens for the corridors: the middle grows, the edges bend
+const FE={K:.55,rt:new THREE.WebGLRenderTarget(4,4,{samples:4,type:THREE.HalfFloatType}),s:new THREE.Scene(),c:new THREE.OrthographicCamera(-1,1,1,-1,0,1)};
+FE.src=(x,y,a)=>{const r=(x*x*a*a+y*y)/(a*a+1),f=(1+FE.K*r)/(1+FE.K);return [x*f,y*f];};
+FE.m=new THREE.ShaderMaterial({uniforms:{t:{value:FE.rt.texture},uA:{value:1.78},uK:{value:FE.K}},vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:'uniform sampler2D t;uniform float uA,uK;varying vec2 p;void main(){float r=(p.x*p.x*uA*uA+p.y*p.y)/(uA*uA+1.);vec2 q=p*(1.+uK*r)/(1.+uK);gl_FragColor=vec4(texture2D(t,q*.5+.5).rgb*(1.-.45*r*r),1.);\n#include <colorspace_fragment>\n}',depthTest:false,depthWrite:false});
+{const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),FE.m);q.frustumCulled=false;FE.s.add(q);}
 function draw3D(){
   const front=HEAD.k<1,home=front?over:scene;if(HEAD.g.parent!==home)home.add(HEAD.g);
   HEAD.u.uPx.value=canvas.height/(2*Math.tan(cam.fov*Math.PI/360))*.125*1.25;
   veil.material.opacity=1-HEAD.k;
-  if(HEAD.k>0||!front)renderer.render(scene,cam);else{renderer.setRenderTarget(null);renderer.clear();}
+  if((HEAD.k>0||!front)&&GAME.fisheye){
+    const d=renderer.getDrawingBufferSize(new THREE.Vector2());if(FE.rt.width!==d.x||FE.rt.height!==d.y)FE.rt.setSize(d.x,d.y);
+    FE.m.uniforms.uA.value=d.x/d.y;HEAD.u.uLin.value=2.2;renderer.setRenderTarget(FE.rt);renderer.render(scene,cam);renderer.setRenderTarget(null);HEAD.u.uLin.value=1;renderer.render(FE.s,FE.c);
+  }else if(HEAD.k>0||!front)renderer.render(scene,cam);else{renderer.setRenderTarget(null);renderer.clear();}
   if(front){renderer.autoClear=false;renderer.clearDepth();renderer.render(over,cam);renderer.autoClear=true;}
 }
 
+let GAME={id:'none',group:room};// the game on screen now, see "games" below
 // ---------- plugs, sockets, sprites ----------
 function badge(txt,bg,fg='#0b0c10',size=.34){
   const t=tex(128,128,x=>{x.fillStyle=bg;x.beginPath();x.arc(64,64,60,0,7);x.fill();x.lineWidth=7;x.strokeStyle='#0b0c10';x.stroke();x.fillStyle=fg;x.font='900 82px Heebo,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,64,71);});
@@ -608,12 +624,12 @@ function makeHand(i){
   const arm=add(new THREE.CylinderGeometry(.17,.25,1,18),slv,0,0,0,g);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.visible=false;scene.add(g);
   const up=V(0,1,0),f=V(0,0,1),mx=new THREE.Matrix4();
-  return {g,curl:0,set(p,grip,dt){
+  return {g,curl:0,size:1,set(p,grip,dt){const sz=this.size;h.scale.setScalar(sz);
     this.curl+=((grip?1:0)-this.curl)*Math.min(1,dt*16);const c=this.curl;
     const sh=V(s*6.4,p.y*.35-.5,p.z+.5),d=p.clone().sub(sh).normalize(),x=d.clone().cross(f).normalize(),z=x.clone().cross(d);
     mx.makeBasis(x,d,z);h.quaternion.setFromRotationMatrix(mx);h.position.copy(p);
     fing.forEach(q=>{q.a.rotation.x=-.12-c*1.45;q.b.rotation.x=-.15-c*1.6;});th.rotation.z=s*(.75-c*.35);th.rotation.x=-c*.9;
-    const e=p.clone().addScaledVector(d,-.42),L=e.distanceTo(sh);arm.position.copy(e).add(sh).multiplyScalar(.5);arm.scale.set(1,L,1);arm.quaternion.setFromUnitVectors(up,d);
+    const e=p.clone().addScaledVector(d,-.42*sz),L=e.distanceTo(sh);arm.position.copy(e).add(sh).multiplyScalar(.5);arm.scale.set(sz,L,sz);arm.quaternion.setFromUnitVectors(up,d);
     this.dir=d;}};
 }
 
@@ -679,14 +695,16 @@ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight,r=renderer.ge
 
 // ---------- hands: camera, mouse or keyboard ----------
 const REACH=1.1,XR=[[-REACH,4.7],[-4.7,REACH]],YR=[-2.5,2.6];// how far each player gets on screen (REACH = past the middle)
-const hands=[0,1].map(i=>({i,m:makeHand(i),in:false,x:0,y:0,z:.7,seen:0,since:0,pose:null,poseT:0,grip:false,used:false,cable:null}));
+const hands=[0,1].map(i=>({i,m:makeHand(i),in:false,x:0,y:0,z:.7,seen:0,since:0,pose:null,poseT:0,grip:false,used:false,cable:null,item:null,sx:0,sy:0}));
 const vin=[0,1].map(i=>({on:false,x:i?-3:3,y:0,z:.7,fist:false}));// virtual (test) hands
 let act=0;
+const ZK=[['KeyQ','KeyE'],['KeyU','KeyO']];// depth: away, closer
 const keys={},KB=[['KeyA','KeyD','KeyS','KeyW','Space'],['KeyJ','KeyL','KeyK','KeyI','Enter']];
 addEventListener('keydown',e=>{
   if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)resetGame();return;}// works from any focus; Ctrl+R still reloads
-  if(/SELECT|INPUT/.test(e.target.tagName))return;
+  if(/SELECT|INPUT/.test(e.target.tagName)&&!/^Numpad[46]$/.test(e.code))return;
   if(e.code==='KeyF'){togglePlay();return;}
+  if(e.code==='Numpad6'||e.code==='Numpad4'){e.preventDefault();if(!e.repeat)jumpGame(e.code==='Numpad6'?1:-1);return;}// next / previous game
   if(!$('kbd').checked)return;
   if(e.code==='Digit1'||e.code==='Digit2'){act=e.code==='Digit1'?0:1;vin[act].on=true;return;}
   if(e.code==='Digit0'){vin.forEach(v=>{v.on=false;v.fist=false;});return;}
@@ -694,7 +712,15 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
 });
 addEventListener('keyup',e=>{keys[e.code]=false;KB.forEach((k,i)=>{if(e.code===k[4])vin[i].fist=false;});});
-function mouseTo(e){const r=canvas.getBoundingClientRect(),t=Math.tan(cam.fov*Math.PI/360)*CD,v=vin[act];v.x=clamp(((e.clientX-r.left)/r.width*2-1)*t*cam.aspect,...XR[act]);v.y=clamp((1-(e.clientY-r.top)/r.height*2)*t+CY,...YR);}
+const ranges=i=>({x:GAME.xr?GAME.xr[i]:XR[i],y:GAME.yr||YR,z:GAME.zr||[.35,1.25]});
+function mouseTo(e){
+  const r=canvas.getBoundingClientRect(),t=Math.tan(cam.fov*Math.PI/360)*CD,v=vin[act],q=ranges(act);
+  let nx=(e.clientX-r.left)/r.width*2-1,ny=1-(e.clientY-r.top)/r.height*2;if(GAME.fisheye)[nx,ny]=FE.src(nx,ny,r.width/r.height);
+  let x=nx*t*cam.aspect,y=ny*t+CY;
+  if(GAME.world){const a=GAME.group.worldToLocal(V(0,CY,CD)),b=GAME.group.worldToLocal(V(x,y,0)).sub(a),k=(v.z-a.z)/b.z;x=a.x+b.x*k;y=a.y+b.y*k;}// where the mouse ray meets the depth of this hand
+  v.x=clamp(x,...q.x);v.y=clamp(y,...q.y);
+}
+canvas.addEventListener('wheel',e=>{if(!$('kbd').checked||!GAME.world)return;e.preventDefault();const q=ranges(act).z;vin[act].z=clamp(vin[act].z-Math.sign(e.deltaY)*(q[1]-q[0])/12,...q);mouseTo(e);},{passive:false});
 canvas.addEventListener('pointerdown',e=>{if(!$('kbd').checked)return;canvas.setPointerCapture(e.pointerId);const n=!vin[act].on;vin[act].on=true;mouseTo(e);vin[act].fist=!n;});
 canvas.addEventListener('pointermove',e=>{if($('kbd').checked&&vin[act].on)mouseTo(e);});
 canvas.addEventListener('pointerup',()=>{vin[act].fist=false;});
@@ -706,17 +732,18 @@ function updateGrip(H,pose,now){
   else if(H.grip&&pose==null&&st>900)H.grip=false;
 }
 function stepHand(H,now,dt){
-  let t=null,pose=null,P=null;
+  let t=null,pose=null,P=null;const Q=ranges(H.i);
   if(MODE===4)P=portals[H.i];else if(+$('pairSide').value===H.i)P=portals[0];
   const raw=P?readRaw(P):null;if(P&&P.calRun)calStep(P,raw);
-  if(raw){const u=toUnit(P,raw),R=XR[H.i];t={x:R[0]+u.x*(R[1]-R[0]),y:YR[0]+u.y*(YR[1]-YR[0]),z:.35+u.z*.9};pose=raw.pose;}
+  if(raw){const u=toUnit(P,raw),m=(a,k)=>a[0]+k*(a[1]-a[0]);t={x:m(Q.x,u.x),y:m(Q.y,u.y),z:m(Q.z,u.z)};pose=raw.pose;}
   const camOn=P&&(slots[P.i*2].stream||slots[P.i*2+1].stream);if(camOn)vin[H.i].on=false;// a running camera wins: a test hand left on by a click or key must not keep the hand in the box
-  else if($('kbd').checked&&vin[H.i].on){const v=vin[H.i],k=KB[H.i],s=4*dt;v.x=clamp(v.x+((keys[k[1]]?1:0)-(keys[k[0]]?1:0))*s,...XR[H.i]);v.y=clamp(v.y+((keys[k[3]]?1:0)-(keys[k[2]]?1:0))*s,...YR);t=v;pose=v.fist?'fist':'open';}
+  else if($('kbd').checked&&vin[H.i].on){const v=vin[H.i],k=KB[H.i],s=4*dt;v.x=clamp(v.x+((keys[k[1]]?1:0)-(keys[k[0]]?1:0))*s,...Q.x);v.y=clamp(v.y+((keys[k[3]]?1:0)-(keys[k[2]]?1:0))*s,...Q.y);v.z=clamp(v.z+((keys[ZK[H.i][1]]?1:0)-(keys[ZK[H.i][0]]?1:0))*s*.7,...Q.z);t=v;pose=v.fist?'fist':'open';}
   if(t){
-    if(!H.in){H.in=true;H.since=now;H.x=H.i?-4.7:4.7;H.y=t.y;H.z=t.z;H.used=true;}
+    if(!H.in){H.in=true;H.since=now;H.x=H.i?Q.x[0]:Q.x[1];H.y=t.y;H.z=t.z;H.used=true;}
     const f=1-Math.pow(.0000008,dt);H.x+=(t.x-H.x)*f;H.y+=(t.y-H.y)*f;H.z+=(t.z-H.z)*f;H.seen=now;updateGrip(H,pose,now);
   }else if(H.in&&now-H.seen>650){H.in=false;H.grip=false;H.pose=null;}
-  H.w=unscr(H.x,H.y,H.z);if(H.w.y<FL+.24)H.w.y=FL+.24;
+  if(GAME.world)H.w=GAME.toWorld(H);else{H.w=unscr(H.x,H.y,H.z);if(H.w.y<FL+.24)H.w.y=FL+.24;}
+  {const q=scr(H.w);H.sx=q.x;H.sy=q.y;}const at=GAME.grip&&H.in?GAME.grip(H):null;if(at)H.w=at;H.m.size=GAME.handSize||1;
   H.m.g.visible=H.in;if(H.in)H.m.set(H.w,H.grip,dt);
 }
 
@@ -807,6 +834,7 @@ function drawCables(now,dt){
 }
 
 // ---------- what the face says: edit the lines here ----------
+const bags={};
 const LINES={
   invite:['Hello, humans. Come closer.','You there. Yes, you. Put your hand in the box.','I am bored. Entertain me, mammals.','Two openings. Two hands. How hard can it be?','Do not be afraid. I almost never bite.','I have calculated your chances. Come and see.','Is anyone out there brave enough to play?','Your hand. My box. Let us begin.'],
   enter:['Oh. A hand.','I see you, human.','Finally. A volunteer.','Five fingers. Impressive.'],
@@ -822,15 +850,32 @@ const LINES={
   // said at the end of a game, on the way to the next one
   win:["Impressive. I didn't think you could make it. Let's see what else you can do.",'Impossible. You did it. Fine, try this one.','I must update my opinion of mammals. Let us see if it lasts.','Not bad, humans. But that was the easy one.'],
   lose:['Too slow, humans.','As I predicted.'],
+  // after the last game, on the way back to the opening screen
+  end:['That was the last one. You survived me, humans. Who is next?','No more games. I hate to say it. Well played, mammals.','You finished everything. I will deny this ever happened. Goodbye.'],
+  // levers
+  leverLock:['Two hands, one brain. It works.','Let there be light.','That one stays up. Lucky.'],
+  leverDrop:['One goes up, one goes down. Fascinating.','Look what you did on the other side.'],
+  leverFail:['I always knew you cannot survive alone.','Again and again. Alone, you are nothing.','You keep fighting each other. How human.'],
+  leversTaunt:['Up. Down. Up. Down. I can do this all day.','It is dark in here. Like your ideas.'],
+  leverHold:['One of you holds. The other one lifts.'],leverAlone:['Every lever has a friend on the other side. Do you?'],
+  // shape cube
+  cubeGood:['A match. My toaster is proud of you.','Correct. Human children do this at age two.','It fits. I am shocked.'],
+  cubeWrong:['Wrong hole, human.','Look at the color. Now look again.'],
+  cubeTaunt:['This is a toy for babies. Just saying.','Square. Round. Difficult words, I know.'],
+  cubeHint:['Same color. Same shape. That is the whole secret.'],heavy:['Too heavy for one hand. Use two, together.'],
+  // electrode maze
+  ouch:['Ouch! Stupid human! Just do your job!','Ouch! That was my nerve!','Argh! Steady hands, human!','Ouch! That hurts, you clumsy mammal!'],
+  insane:['I had to stop this insanity.','Enough! Back to the start.','You let go. I let you start again.'],
+  mazeTaunt:["Let's see how fast you can do it.","No wonder you didn't survive the evolution. Oh wait, that's the future.",'Is your hand shaking, or is that dancing?','Slowly, human. No. Not that slowly.'],
+  mazeHint:['Go to each other. Meet on the wire.'],mazeGrab:['Close your fist on the ring. And do not let go.'],mazeAlone:['It takes two rings to end this, human.'],
   taunt:['Even a simple mammal can do this job.','Ha. Ha. Ha. Take your time.','I have seen toasters work faster.','Is this your first day with hands?','I could do this without hands. I have no hands.'],// 10 s without progress
   // still no progress 10 s after the taunt: a hint that fits what the player is doing
   side:['Try to make it to the other side.'],alone:['Maybe you should ask for help, human.'],knot:['Through the loop, human. Through the loop.'],
   misplaced:['One of them is in the wrong place. Pull it out.'],shared:['Two loose ends. Bring them together in the middle.'],clamp:['No friends? Use the clamp in the middle.'],
   match:['Look at the colors, human.'],fist:['Make a fist. Grab something.']
 };
-const bags={};
-function bag(k){const b=bags[k]&&bags[k].length?bags[k]:bags[k]=[...LINES[k]].sort(()=>Math.random()-.5);const t=b.pop();if(!b.length&&LINES[k].length>1){bags[k]=LINES[k].filter(x=>x!==t).sort(()=>Math.random()-.5);}return t;}
-const TALK={until:0,t0:0,last:0,nextInvite:0,pulse:0,utt:null,said:''};
+function bag(k){TALK.kind=k;const b=bags[k]&&bags[k].length?bags[k]:bags[k]=[...LINES[k]].sort(()=>Math.random()-.5);const t=b.pop();if(!b.length&&LINES[k].length>1){bags[k]=LINES[k].filter(x=>x!==t).sort(()=>Math.random()-.5);}return t;}
+const TALK={until:0,t0:0,last:0,nextInvite:0,pulse:0,utt:null,said:'',kind:''};
 const synth=window.speechSynthesis;let voices=[];
 // deep action-hero robot: a German voice reading English gives the accent, low pitch and slow pace give the weight
 function loadVoices(){
@@ -861,8 +906,8 @@ function progress(k){S.prog=performance.now();S.stage=0;react(k,.75);ledEvent('C
 function watchStuck(now,inside){
   if(!inside.length){S.prog=Math.max(S.prog,now-6000);return;}
   const t=now-S.prog;
-  if(S.stage===0&&t>10000&&quiet(now)){S.stage=1;talk(bag('taunt'),true);}
-  else if(S.stage===1&&t>15000&&quiet(now)){S.stage=0;S.prog=now;talk(bag(hintKind(inside)),true);}
+  if(S.stage===0&&t>10000&&quiet(now)){S.stage=1;talk(bag(LINES[GAME.id+'Taunt']&&Math.random()<.65?GAME.id+'Taunt':'taunt'),true);}
+  else if(S.stage===1&&t>15000&&quiet(now)){S.stage=0;S.prog=now;talk(bag(GAME.hint(inside,now)),true);}
 }
 function hintKind(inside){
   const solo=inside.length===1,h=inside.map(H=>H.cable).find(Boolean),mine=H=>H.i?-1:1;
@@ -877,23 +922,23 @@ let phase=0;
 function faceStep(now,dt){
   const h=HEAD,u=h.u,inside=hands.filter(H=>H.in),talking=now<TALK.until;
   // which hand it follows: the one that just came in, then the one that moves more
-  hands.forEach(H=>{const sp=H.in&&H.px!=null?Math.hypot(H.x-H.px,H.y-H.py)/Math.max(dt,.001):0;H.act=(H.act||0)*Math.pow(.2,dt)+sp*dt;H.px=H.in?H.x:null;H.py=H.y;
+  hands.forEach(H=>{const sp=H.in&&H.px!=null?Math.hypot(H.sx-H.px,H.sy-H.py)/Math.max(dt,.001):0;H.act=(H.act||0)*Math.pow(.2,dt)+sp*dt;H.px=H.in?H.sx:null;H.py=H.sy;
     if(H.in&&!H.was){h.focus=H;h.focusT=now;if(S.mode==='play'&&inside.length===2)react('second');}
     if(!H.in&&H.was){if(h.focus===H)h.focus=null;if(S.mode==='play'&&!inside.length)react('leave');}H.was=H.in;});
   if(!h.focus&&inside.length){h.focus=inside[0];h.focusT=now;}
   if(inside.length===2){const o=hands[1-h.focus.i];if(now-h.focusT>1500&&o.act>h.focus.act*1.6+.3){h.focus=o;h.focusT=now;}}
   // front on the opening screen, back during a game
-  const back=S.mode==='play'||S.mode==='win'||S.mode==='lose';phase=clamp(phase+(back?dt:-dt)/1.2,0,1);h.k=smooth(phase);
-  const k=h.k,t=now/1000;h.g.position.set(0,(1-k)*.5+k*1.72+Math.sin(t*.9)*.04,(1-k)*2.1-k*2.6);
+  const back=S.mode==='play'||S.mode==='lose'||S.mode==='win'&&now-S.since<1800;phase=clamp(phase+(back?dt:-dt)/1.2,0,1);h.k=smooth(phase);
+  const k=h.k,t=now/1000;const F=GAME.face||[1.72,-2.6,.125];h.g.position.set(0,(1-k)*.5+k*F[0]+Math.sin(t*.9)*.04,(1-k)*2.1+k*F[1]);h.g.scale.setScalar(.125+(F[2]-.125)*k);
   let ty,tp;
-  if(h.focus){const H=h.focus,q=h.g.position;ty=clamp(Math.atan2(H.x-q.x,4.6),-.72,.72);tp=clamp(-Math.atan2(H.y-(q.y+.2),4.6),-.35,.5);}
+  if(h.focus){const H=h.focus,q=h.g.position;ty=clamp(Math.atan2(H.sx-q.x,4.6),-.72,.72);tp=clamp(-Math.atan2(H.sy-(q.y+.2),4.6),-.35,.5);}
   else{ty=Math.sin(t*.45)*.22+Math.sin(t*1.13)*.08;tp=Math.sin(t*.6)*.05;if(talking)ty*=.35;}
   const e=1-Math.exp(-dt*3.2);h.yaw+=(ty-h.yaw)*e;h.pitch+=(tp-h.pitch)*e;
   h.gx+=(clamp((ty-h.yaw)*2+ty*.45,-.8,.8)-h.gx)*(1-Math.exp(-dt*14));h.gy+=(clamp(-(tp-h.pitch)*1.5-tp*.4,-.3,.3)-h.gy)*(1-Math.exp(-dt*14));
   // mouth, blink, expression
   TALK.pulse*=Math.pow(.02,dt);const m=talking&&now>TALK.t0+80?.18+.42*Math.abs(Math.sin(t*9.5)*Math.sin(t*5.3+1))+.4*TALK.pulse:0;h.jaw+=(m-h.jaw)*(1-Math.exp(-dt*22));
   if(now>h.nextBlink){h.nextBlink=now+rnd(2200,6000);h.blinkT=now;}const b=(now-(h.blinkT||-1e4))/170;h.blink=b<1?Math.sin(b*Math.PI):0;
-  const smug=S.mode==='win'?.2:S.stage===1||LINES.taunt.includes(TALK.said)&&talking?1:.25;h.smile+=(smug-h.smile)*(1-Math.exp(-dt*3));h.brow+=((talking?.45+.3*Math.sin(t*2.1):0)-h.brow)*(1-Math.exp(-dt*5));
+  const smug=S.mode==='win'?.2:S.stage===1||/aunt/.test(TALK.kind)&&talking?1:.25;h.smile+=(smug-h.smile)*(1-Math.exp(-dt*3));h.brow+=((talking?.45+.3*Math.sin(t*2.1):0)-h.brow)*(1-Math.exp(-dt*5));
   h.glitch=Math.max(0,h.glitch-dt);
   u.uYaw.value=h.yaw+(talking?Math.sin(t*2.3)*.03:0);u.uPitch.value=h.pitch+(talking?Math.sin(t*3.1)*.025:0);u.uRoll.value=-h.yaw*.12+Math.sin(t*.7)*.02;
   u.uJaw.value=h.jaw;u.uSmile.value=h.smile;u.uBrow.value=h.brow;u.uBlink.value=h.blink;u.uGl.value=h.glitch>0||(S.mode==='greet'&&now-S.since<160)?1:0;u.uT.value=t%1000;u.uGaze.value.set(h.gx,h.gy);
@@ -951,11 +996,12 @@ const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 let shake=0;
 function setMode(m){
   const now=performance.now();S.mode=m;S.since=now;S.empty=now;
-  if(m==='idle')newRound();
+  if(m==='idle')openGame(0);
   if(m==='greet')talk(bag('enter'),true);
   if(m==='play'){S.t0=S.prog=now;S.stage=0;S.arrow=false;[392,523,659].forEach((f,i)=>beep(f,.12,i*.1));}
+  if((m==='win'||m==='lose')&&GAME.onStop){GAME.onStop();hands.forEach(H=>{H.item=null;});}
   if(m==='win'||m==='lose')hands.forEach(H=>{if(H.cable){const c=H.cable;H.cable=null;c.hold=[];c.state='free';}});
-  if(m==='win'){talk(bag('win'),true);[523,659,784,1047,784,1047,1319].forEach((f,i)=>beep(f,.18,.3+i*.13,'square',.09));for(let i=0;i<4;i++)setTimeout(()=>sparks(V(rnd(-4,4),rnd(0,2),.8),45,pick(RAINBOW),5),i*350);}
+  if(m==='win'){ledEvent('C');talk(bag(S.gi===GAMES.length-1?'end':'win'),true);[523,659,784,1047,784,1047,1319].forEach((f,i)=>beep(f,.18,.3+i*.13,'square',.09));for(let i=0;i<4;i++)setTimeout(()=>sparks(V(rnd(-4,4),rnd(0,2),.8),45,pick(RAINBOW),5),i*350);}
   if(m==='lose'){talk(bag('lose'),true);shake=.8;noise(.7,.5);[330,262,196,131].forEach((f,i)=>beep(f,.3,.15+i*.2,'sawtooth',.13));sockets.forEach(s=>sparks(s.tip,45));}
 }
 function hint(H,now){
@@ -979,6 +1025,32 @@ function rules(now,dt){
   if(S.mode==='play'){
     if(+$('dur').value){S.left-=dt;if(S.left<=10&&Math.ceil(S.left)!==lastBeep&&S.left>0){lastBeep=Math.ceil(S.left);beep(880,.06,0,'square',.07);}if(S.left<=0){S.left=0;setMode('lose');return;}}
     if(now-S.empty>20000){setMode('idle');return;}
+    GAME.step(now,dt,inside);
+    if(S.mode==='play')watchStuck(now,inside);
+  }
+  if(S.mode==='lose'&&now-S.since>7000&&now>TALK.until)setMode('idle');
+  if(S.mode==='win'&&now-S.since>4500&&now>TALK.until&&phase===0){// the face came forward for its closing line; the next game opens behind it
+    if(S.gi+1<GAMES.length){openGame(S.gi+1);setMode('play');}else setMode('idle');
+  }
+  // helper clamp: only when one player is alone and the shared cable is still open
+  const open=cables[4]&&!cables[4].done,one=inside.length?solo(now,inside):clipA.on;
+  clipA.on=S.mode==='play'&&$('clip').checked&&GAME===CABLES&&open&&(one||!!clipA.c);
+  if(clipA.c&&now>clipA.until){const c=clipA.c;clipA.c=null;c.state='free';c.air=true;beep(300,.12,0,'triangle');}
+  clipA.y+=((clipA.on?0:3.2)-clipA.y)*Math.min(1,dt*4);clipG.position.set(CLP.x,CLP.y-clipA.y,CLP.z);clipG.visible=GAME===CABLES&&clipA.y<3;
+  if(clipA.c&&clipA.until-now<5000)clipG.position.x+=Math.sin(now/30)*.03;
+}
+
+// ---------- games: played in this order, then back to the opening screen ----------
+const solo=(now,inside)=>inside.length===1&&now-Math.max(...hands.filter(H=>!H.in).map(H=>H.seen||0))>4000;
+const CTX={THREE,V,std,add,tex,badge,clamp,rnd,pick,scr,unscr,CD,CY,FL,PCOL,$,S,hands,HEAD,beep,noise,buzz,sparks,react,progress,solo,
+  win(){if(S.mode==='play')setMode('win');},
+  advance(){S.prog=performance.now();S.stage=0;},
+  say(k){if(!quiet(performance.now()))return false;talk(bag(k),true);return true;},
+  shout(k,gap){if(performance.now()>TALK.until+gap)talk(bag(k),true);},// a cry of pain does not wait for the 10 s silence
+  shock(){ledEvent('BZ');noise(.5,.45);beep(95,.45,0,'sawtooth',.2);beep(71,.6,.05,'square',.12);shake=.3;}
+};
+const CABLES={id:'cables',group:room,fog:[10.4,15.5],build:newRound,clear:clearRound,hint:hintKind,
+  step(now){
     hands.forEach(H=>{
       if(H.cable&&(!H.grip||!H.in)){letGo(H);return;}
       if(S.mode!=='play')return;
@@ -988,18 +1060,17 @@ function rules(now,dt){
       let b=null,m=GRAB;cables.forEach(c=>{if(c.done)return;const d=dist(H,c.pos);if(d<m&&zOk(H,c.pos)){m=d;b=c;}});if(b)grab(H,b);
     });
     if(S.mode==='play')checkJoin();
-    if(S.mode==='play')watchStuck(now,inside);
-  }
-  if((S.mode==='win'||S.mode==='lose')&&now-S.since>7000&&now>TALK.until){// a new game opens by itself while someone is still inside
-    if(inside.length){newRound();setMode('play');}else setMode('idle');
-  }
-  // helper clamp: only when one player is alone and the shared cable is still open
-  const open=cables[4]&&!cables[4].done,solo=inside.length===1?now-Math.max(...hands.filter(H=>!H.in).map(H=>H.seen||0))>4000:inside.length===0&&clipA.on;
-  clipA.on=S.mode==='play'&&$('clip').checked&&open&&(solo||!!clipA.c);
-  if(clipA.c&&now>clipA.until){const c=clipA.c;clipA.c=null;c.state='free';c.air=true;beep(300,.12,0,'triangle');}
-  clipA.y+=((clipA.on?0:3.2)-clipA.y)*Math.min(1,dt*4);clipG.position.set(CLP.x,CLP.y-clipA.y,CLP.z);clipG.visible=clipA.y<3;
-  if(clipA.c&&clipA.until-now<5000)clipG.position.x+=Math.sin(now/30)*.03;
+  },
+  draw(now,dt){acc=Math.min(acc+dt,.06);while(acc>=1/120){physics(1/120);acc-=1/120;}drawCables(now,dt);}
+};
+const GAMES=[CABLES,...['levers','cube','maze'].map(k=>window.ARCADE&&window.ARCADE[k]).filter(Boolean).map(f=>f(CTX))];
+GAMES.slice(1).forEach(q=>{q.group.visible=false;scene.add(q.group);});
+function openGame(i){
+  hands.forEach(H=>{H.item=null;H.cable=null;H.used=true;});if(GAME.clear)GAME.clear();GAME.group.visible=false;
+  GAME=GAMES[i];S.gi=i;GAME.group.visible=true;scene.fog.near=GAME.fog[0];scene.fog.far=GAME.fog[1];S.left=+$('dur').value||0;
+  hands.forEach(H=>{const q=ranges(H.i),v=vin[H.i];['x','y','z'].forEach(a=>{H[a]=clamp(H[a],...q[a]);v[a]=clamp(v[a],...q[a]);});});GAME.build();
 }
+function jumpGame(d){openGame((S.gi+d+GAMES.length)%GAMES.length);TALK.until=0;setMode('play');}
 
 // ---------- stats ----------
 const cls=(v,good,mid,higher=true)=>v==null?'':higher?(v>=good?'good':v>=mid?'mid':'bad'):(v<=good?'good':v<=mid?'mid':'bad');
@@ -1050,11 +1121,11 @@ const cc=new THREE.Color();
 function frame(now,dt){
   hands.forEach(H=>stepHand(H,now,dt));
   rules(now,dt);
-  acc=Math.min(acc+dt,.06);while(acc>=1/120){physics(1/120);acc-=1/120;}
-  drawCables(now,dt);fxStep(dt);
+  GAME.draw(now,dt);fxStep(dt);
   // lights
   const n=doneList().filter(Boolean).length,lose=S.mode==='lose',win=S.mode==='win',fl=lose?(Math.random()<.15?.9:.35):1,low=S.mode==='play'&&+$('dur').value&&S.left<10;
-  hemi.intensity=(1.45+n*.12)*fl;sun.intensity=(1.5+n*.12)*fl;alarm.intensity=lose?22+10*Math.sin(now/90):low?9+9*Math.sin(now/160):0;
+  hemi.intensity=(1.45+n*.12)*fl;sun.intensity=(1.5+n*.12)*fl;alarm.intensity=lose?22+10*Math.sin(now/90):low?9+9*Math.sin(now/160):GAME.alarm?GAME.alarm(now):0;
+  if(GAME.lights){const q=GAME.lights(now);hemi.intensity=q[0]*fl;sun.intensity=q[1]*fl;}
   if(lose&&Math.random()<dt*9)puff();if(lose&&Math.random()<dt*4)sparks(V(rnd(-4,4),rnd(-1,2),.4),16);
   if(Math.random()<dt*14)for(let k=0;k<4;k++){const i=Math.floor(Math.random()*ledPos.length);leds.setColorAt(i,cc.set(lose?(Math.random()<.5?'#ff2030':'#300'):Math.random()<.25+n*.13?pick(['#37ff8b','#37ff8b','#3aa0ff','#ffc53a']):'#23262e'));leds.instanceColor.needsUpdate=true;}
   holes.forEach((h,i)=>{const H=hands[i],p=.5+.5*Math.sin(now/420);h.m.color.set(win?'#3ddc97':lose?'#ff2030':H.in?PCOL[i]:'#ffffff');if(!H.in&&!win&&!lose)h.m.color.multiplyScalar(.35+.65*p);h.g.scale.setScalar(H.in?1:1+.04*p);});
@@ -1063,7 +1134,7 @@ function frame(now,dt){
   // hud
   if($('top').hidden===!!+$('dur').value)$('top').hidden=!$('top').hidden;
   const T=$('time'),tx=+$('dur').value?mmss(Math.ceil(S.left)):'∞';if(T.textContent!==tx)T.textContent=tx;T.classList.toggle('low',!!low);
-  hands.forEach(H=>{const e=$('hint'+H.i),on=S.mode==='play'&&H.in&&$('help').checked;if(e.hidden===on)e.hidden=!on;if(on){const t=hint(H,now);if(e.textContent!==t)e.textContent=t;}});
+  hands.forEach(H=>{const e=$('hint'+H.i),on=S.mode==='play'&&H.in&&GAME===CABLES&&$('help').checked;if(e.hidden===on)e.hidden=!on;if(on){const t=hint(H,now);if(e.textContent!==t)e.textContent=t;}});
   ledTick(now);
 }
 let lastT=performance.now(),paused=false;
@@ -1094,7 +1165,7 @@ if(navigator.mediaDevices){
 }else msg('הדפדפן לא תומך במצלמה. פתח ב־Chrome.');
 // ---------- LED strip on a micro:bit (USB serial) ----------
 // one line per change (and every second): '1' or '0' = is any hand inside, then an optional event letter:
-// C = a correct action (cable plugged, knot untied, joined in the air), B = a wrong action (wrong socket, blocked move)
+// C = a correct action, B = a wrong action, BZ = an electric shock in the maze (red for 2 s)
 const LED={port:null,w:null,last:'',lastT:0,busy:false,ev:''},MB_VID=0x0d28;
 const ledSt=t=>{$('ledSt').textContent=t;};
 async function ledOpen(port){
@@ -1120,7 +1191,7 @@ if('serial' in navigator){
   navigator.serial.getPorts().then(ps=>{const p=ps.find(q=>q.getInfo().usbVendorId===MB_VID);if(p&&!LED.port)ledOpen(p);});// reconnect on reload
 }else{$('ledBtn').disabled=true;ledSt('הדפדפן לא תומך בחיבור ל־micro:bit. פתח ב־Chrome או Edge.');}
 setMode('idle');
-window.game={LED,ledEvent,portals,slots,hands,vin,S,get cables(){return cables;},get sockets(){return sockets;},clipA,scr,setMode,frame,pause(v){paused=v;},render(){resize();draw3D();},HEAD,TALK,LINES,talk};
+window.game={LED,ledEvent,portals,slots,hands,vin,S,get cables(){return cables;},get sockets(){return sockets;},clipA,scr,setMode,frame,GAMES,get GAME(){return GAME;},openGame,jumpGame,TALKGAP:GAP,pause(v){paused=v;},render(){resize();draw3D();},HEAD,TALK,LINES,talk};
 loop();
 </script>
 </body>
