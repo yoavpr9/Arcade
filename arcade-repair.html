@@ -118,6 +118,9 @@ kbd{background:#15181f;border:1px solid var(--line);border-radius:4px;padding:0 
   <label class="check"><input type="checkbox" id="snd" checked> צלילים</label>
   <label class="check"><input type="checkbox" id="kbd" checked> עכבר ומקלדת (לבדיקה)</label>
   <div class="note">עכבר: לחיצה מכניסה יד, לחיצה ארוכה היא אגרוף. <kbd>1</kbd> יד ימין, <kbd>2</kbd> יד שמאל. היד השנייה נשארת במקום, כך שאפשר להחזיק שני כבלים לבד. <kbd>0</kbd> מוציא את הידיים.<br>מקלדת, ימין: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ו<kbd>רווח</kbd>. שמאל: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> ו־<kbd>Enter</kbd>.</div>
+  <h2>לדים (micro:bit)</h2>
+  <button id="ledBtn">חבר micro:bit</button>
+  <div id="ledSt" class="note">לא מחובר. מחברים את ה־micro:bit ב־USB ולוחצים על הכפתור.</div>
   <h2>כיול</h2>
   <div id="calWrap"></div>
   <div class="row"><b class="note">פורטל 1</b><label class="check"><input type="checkbox" id="invX0" checked>X</label><label class="check"><input type="checkbox" id="invY0" checked>Y</label><label class="check"><input type="checkbox" id="invZ0">Z</label></div>
@@ -949,6 +952,7 @@ function frame(now,dt){
   const T=$('time'),tx=+$('dur').value?mmss(Math.ceil(S.left)):'∞';if(T.textContent!==tx)T.textContent=tx;T.classList.toggle('low',!!low);
   hands.forEach(H=>{const e=$('hint'+H.i),on=S.mode==='play'&&H.in;if(e.hidden===on)e.hidden=!on;if(on){const t=hint(H,now);if(e.textContent!==t)e.textContent=t;}});
   if(win)pixGame((now-S.since)/1000);
+  ledTick(now);
 }
 let lastT=performance.now(),paused=false;
 function loop(){
@@ -976,8 +980,35 @@ if(navigator.mediaDevices){
     }
   })();
 }else msg('הדפדפן לא תומך במצלמה. פתח ב־Chrome.');
+// ---------- LED strips on a micro:bit (USB serial) ----------
+// sends one line per change (and every second): a letter per side, P1 then P2.
+// Y = no hand (yellow chase), H = hand inside (green blink, then slow blue), R = lost (red blink), W = won (rainbow)
+const LED={port:null,w:null,last:'',lastT:0,busy:false},MB_VID=0x0d28;
+const ledSt=t=>{$('ledSt').textContent=t;};
+async function ledOpen(port){
+  try{await port.open({baudRate:115200});}catch(e){if(!port.writable){ledSt('לא הצלחתי לפתוח את ה־micro:bit. סגור את MakeCode או כל חלון אחר שמחובר אליו, ונסה שוב.');return;}}
+  LED.port=port;LED.w=port.writable.getWriter();LED.last='';ledSt('micro:bit מחובר ✓ הלדים עוקבים אחרי הידיים');$('ledBtn').textContent='נתק micro:bit';
+}
+async function ledClose(msg){
+  const w=LED.w,p=LED.port;LED.w=LED.port=null;
+  try{w&&w.releaseLock();}catch(e){}try{p&&await p.close();}catch(e){}
+  ledSt(msg||'לא מחובר');$('ledBtn').textContent='חבר micro:bit';
+}
+const ledState=()=>hands.map(H=>S.mode==='lose'?'R':S.mode==='win'?'W':H.in?'H':'Y').join('');
+function ledTick(now){
+  if(!LED.w||LED.busy)return;
+  const s=ledState();if(s===LED.last&&now-LED.lastT<1000)return;
+  LED.last=s;LED.lastT=now;LED.busy=true;
+  LED.w.write(new TextEncoder().encode(s+'\n')).catch(()=>ledClose('החיבור ל־micro:bit נפל')).finally(()=>{LED.busy=false;});
+}
+if('serial' in navigator){
+  $('ledBtn').onclick=async()=>{$('ledBtn').blur();if(LED.port)return ledClose();try{await ledOpen(await navigator.serial.requestPort({filters:[{usbVendorId:MB_VID}]}));}catch(e){}};
+  navigator.serial.addEventListener('disconnect',e=>{if(e.target===LED.port)ledClose('ה־micro:bit נותק');});
+  navigator.serial.addEventListener('connect',e=>{if(!LED.port)ledOpen(e.target);});
+  navigator.serial.getPorts().then(ps=>{const p=ps.find(q=>q.getInfo().usbVendorId===MB_VID);if(p&&!LED.port)ledOpen(p);});// reconnect on reload
+}else{$('ledBtn').disabled=true;ledSt('הדפדפן לא תומך בחיבור ל־micro:bit. פתח ב־Chrome או Edge.');}
 setMode('idle');
-window.game={portals,slots,hands,vin,S,get cables(){return cables;},get sockets(){return sockets;},clipA,scr,setMode,frame,pause(v){paused=v;},render(){resize();renderer.render(scene,cam);}};
+window.game={LED,ledState,portals,slots,hands,vin,S,get cables(){return cables;},get sockets(){return sockets;},clipA,scr,setMode,frame,pause(v){paused=v;},render(){resize();renderer.render(scene,cam);}};
 loop();
 </script>
 </body>
