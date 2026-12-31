@@ -9,10 +9,12 @@
     add(b,new THREE.MeshBasicMaterial({color:'#1b86d8',transparent:true,opacity:.045,side:THREE.BackSide,depthWrite:false,fog:false}),0,0,0,g);
     const t=tex(128,128,x=>{x.fillStyle='#0e3f69';x.fillRect(0,0,128,128);x.strokeStyle='#3aa0ea';x.lineWidth=3;x.strokeRect(0,0,128,128);},true);t.repeat.set(9,4);
     const f=add(new THREE.PlaneGeometry(2*W+.5,2*HZ+.7),std('#ffffff',{map:t,roughness:.7,fog:false}),0,-HY-.25,0,g);f.rotation.x=-Math.PI/2;f.receiveShadow=true;}
-  const steel=std('#e3e9f2',{metalness:.55,roughness:.25,emissive:'#6f8296',emissiveIntensity:.35,fog:false});let wire=null,pts=[],tan=[],ds=.04,best=[0,0];
-  const rings=hands.map(H=>{const c=X.PCOL[H.i],q=new THREE.Group(),m=std(c,{metalness:.3,roughness:.3,emissive:c,emissiveIntensity:.35,fog:false}),r=add(new THREE.TorusGeometry(.4,.05,12,36),m,0,0,0,q),h=new THREE.Group();r.castShadow=true;
-    add(new THREE.CylinderGeometry(.035,.035,.3,8),steel,0,.53,0,h);const k=add(new THREE.CylinderGeometry(.1,.085,.55,14),std('#ff8a1f',{roughness:.45,fog:false}),0,.93,0,h);k.castShadow=true;q.add(h);g.add(q);
-    return {H,q,m,r,h,n:0,vis:V(0,0,0),off:V(0,0,0),pos:V(0,0,0),hd:V(0,-1,0),held:false,zap:0,freeT:0,home:0};});
+  const white=new THREE.Color('#ffffff'),steel=std('#c9d0da',{metalness:.85,roughness:.22,emissive:'#51606f',emissiveIntensity:.45,fog:false});let wire=null,pts=[],tan=[],ds=.04,best=[0,0];
+  const GLOW=['#ff1e2d','#1f6bff'],halo=tex(128,128,x=>{const q=x.createRadialGradient(64,64,10,64,64,64);q.addColorStop(0,'rgba(255,255,255,.55)');q.addColorStop(.5,'rgba(255,255,255,.16)');q.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=q;x.fillRect(0,0,128,128);});
+  const rings=hands.map(H=>{const c=GLOW[H.i],q=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:c,fog:false}),r=add(new THREE.TorusGeometry(.4,.042,14,48),m,0,0,0,q),h=new THREE.Group(),am=o=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),au=[[.075,.4],[.12,.18]].map(([w,o])=>add(new THREE.TorusGeometry(.4,w,14,48),am(o),0,0,0,r)),hl=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})),li=new THREE.PointLight(c,5,4.5,1.4);hl.scale.setScalar(1.9);q.add(hl,li);
+    add(new THREE.CylinderGeometry(.035,.035,.3,8),steel,0,.53,0,h);const k=add(new THREE.CylinderGeometry(.1,.085,.55,14),std('#23262e',{roughness:.45,fog:false}),0,.93,0,h);k.castShadow=true;[-.17,.17].forEach(y=>add(new THREE.CylinderGeometry(.103,.103,.045,16),m,0,.93+y,0,h));q.add(h);g.add(q);
+    return {H,q,m,r,h,au,hl,li,n:0,vis:V(0,0,0),off:V(0,0,0),pos:V(0,0,0),hd:V(0,-1,0),held:false,zap:0,freeT:0,home:0};});
+  const arcs=Array.from({length:9},()=>{const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(27),3));const o=new THREE.Line(e,new THREE.LineBasicMaterial({color:'#c4ecff',transparent:true,opacity:.95,blending:THREE.AdditiveBlending,fog:false}));o.frustumCulled=false;g.add(o);const l=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:'#7cc8ff',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));l.scale.setScalar(.75);g.add(l);return {o,l,t:0,i:-1};});
   function path(){
     const xs=9,ys=[-1.5,-.5,.5,1.5],zs=[-1.1,0,1.1],p=[];let y=pick(ys),z=0,last='';p.push(V(W-.05,y,z));
     for(let i=1;i<=xs;i++){const x=W-.05-i*(2*W-.1)/xs;p.push(V(x,y,z));if(i===xs)break;const a=last==='y'&&Math.random()<.75?'z':'y';if(a==='y')y=pick(ys.filter(q=>Math.abs(q-y)>.9));else z=pick(zs.filter(q=>q!==z));last=a;p.push(V(x,y,z));}
@@ -32,7 +34,7 @@
       if(wire){g.remove(wire);wire.traverse(o=>o.geometry&&o.geometry.dispose());}wire=new THREE.Group();g.add(wire);
       const c=path(),len=c.getLength();c.arcLengthDivisions=400;const n=Math.round(len/.04);pts=c.getSpacedPoints(n);ds=len/n;tan=pts.map((p,i)=>pts[Math.min(n,i+1)].clone().sub(pts[Math.max(0,i-1)]).normalize());
       const t=add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.filter((_,i)=>i%3===0||i===n)),Math.round(n*.8),.055,10),steel,0,0,0,wire);t.castShadow=true;
-      [0,n].forEach((i,k)=>{const p=pts[i],h=p.y+HY+.25;add(new THREE.CylinderGeometry(.055,.055,h,10),steel,p.x,p.y-h/2,p.z,wire);add(new THREE.SphereGeometry(.1,14,10),steel,p.x,p.y,p.z,wire);add(new THREE.CylinderGeometry(.34,.4,.16,28),std(X.PCOL[k],{fog:false}),p.x,-HY-.17,p.z,wire);});
+      [0,n].forEach((i,k)=>{const p=pts[i],h=p.y+HY+.25;add(new THREE.CylinderGeometry(.055,.055,h,10),steel,p.x,p.y-h/2,p.z,wire);add(new THREE.SphereGeometry(.1,14,10),steel,p.x,p.y,p.z,wire);add(new THREE.CylinderGeometry(.34,.4,.16,28),std(GLOW[k],{emissive:GLOW[k],emissiveIntensity:.35,fog:false}),p.x,-HY-.17,p.z,wire);});
       rings.forEach(r=>{r.n=endIx(r);r.pos.copy(rest(r));r.held=false;r.zap=0;r.freeT=0;r.hd.set(0,-1,0);});best=[0,0];
     },
     clear(){},onStop(){rings.forEach(r=>r.held=false);},
@@ -62,11 +64,13 @@
         r.r.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(V(0,0,1),r.H.i?t.clone().negate():t),1-Math.exp(-dt*12));
         // the handle is square to the wire and leans to the hand
         const want=r.held?V(r.H.x,r.H.y,r.H.z).sub(r.pos).add(V(0,-.25,0)):V(r.H.i?-.25:.25,-1,.25);want.addScaledVector(t,-want.dot(t));if(want.lengthSq()<.02)want.set(r.H.i?-1:1,-.1,.4).addScaledVector(t,-V(r.H.i?-1:1,-.1,.4).dot(t));r.hd.lerp(want.normalize(),1-Math.exp(-dt*9)).normalize();r.h.quaternion.setFromUnitVectors(V(0,1,0),r.hd);
-        const near=!r.held&&!z&&r.H.in&&S.mode==='play'&&Math.min(wd(handle(r),r.H),wd(r.pos,r.H))<GRAB,c=z?(Math.sin(now/45)>0?'#ff2020':'#5a0000'):X.PCOL[r.H.i];
-        r.m.color.set(c);r.m.emissive.set(c);r.m.emissiveIntensity=z?1:r.held?.7:near?.75:.35+.15*Math.sin(now/300);r.r.scale.setScalar(near?1.1:1);
+        const near=!r.held&&!z&&r.H.in&&S.mode==='play'&&Math.min(wd(handle(r),r.H),wd(r.pos,r.H))<GRAB,c=z?(Math.sin(now/45)>0?'#ffffff':'#2a2a30'):GLOW[r.H.i],pw=z?rnd(.2,1.6):(r.held?1.35:near?1.5:.85+.2*Math.sin(now/300+r.H.i*2));
+        r.m.color.set(c);if(!z)r.m.color.lerp(white,.1);r.au[0].material.opacity=.4*pw;r.au[1].material.opacity=.18*pw;r.hl.material.opacity=.7*pw;r.li.intensity=5*pw;r.r.scale.setScalar(near?1.1:1);
         if(z&&Math.random()<dt*14)sparks(g.localToWorld(r.pos.clone()),5,'#aee6ff',2.5);
       });
-      const any=rings.some(r=>now<r.zap);steel.emissive.set(any&&Math.sin(now/45)>0?'#ff3030':'#6f8296');
+      // current runs along the wire: small arcs that jump from place to place
+      arcs.forEach(a=>{if(now>a.t){a.t=now+rnd(60,170);a.o.visible=Math.random()<.6;a.i=a.i<0||Math.random()<.25?Math.floor(rnd(0,pts.length-12)):Math.min(pts.length-12,a.i+Math.floor(rnd(2,9)));const p=a.o.geometry.attributes.position;for(let k=0;k<9;k++){const q=pts[a.i+k],j=k%8?.13:.05;p.setXYZ(k,q.x+rnd(-j,j),q.y+rnd(-j,j),q.z+rnd(-j,j));}p.needsUpdate=true;a.l.visible=a.o.visible;a.l.position.copy(pts[a.i+4]);}});
+      const any=rings.some(r=>now<r.zap);steel.emissive.set(any&&Math.sin(now/45)>0?'#ff3030':'#51606f');
     },
     grip(H){const r=rings[H.i];return r.held?g.localToWorld(handle(r)):null;},
     lights(now){return rings.some(r=>now<r.zap)?[.6,.6]:[1.3,1.8];},alarm(now){return rings.some(r=>now<r.zap)?14+10*Math.sin(now/80):0;},

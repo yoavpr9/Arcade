@@ -1042,7 +1042,7 @@ function rules(now,dt){
 
 // ---------- games: played in this order, then back to the opening screen ----------
 const solo=(now,inside)=>inside.length===1&&now-Math.max(...hands.filter(H=>!H.in).map(H=>H.seen||0))>4000;
-const CTX={THREE,V,std,add,tex,badge,clamp,rnd,pick,scr,unscr,CD,CY,FL,PCOL,$,S,hands,HEAD,beep,noise,buzz,sparks,react,progress,solo,
+const CTX={mine:new URLSearchParams(location.search).get('mine'),THREE,V,std,add,tex,badge,clamp,rnd,pick,scr,unscr,CD,CY,FL,PCOL,$,S,hands,HEAD,beep,noise,buzz,sparks,react,progress,solo,
   win(){if(S.mode==='play')setMode('win');},
   advance(){S.prog=performance.now();S.stage=0;},
   say(k){if(!quiet(performance.now()))return false;talk(bag(k),true);return true;},
@@ -1067,7 +1067,7 @@ const GAMES=[CABLES,...['levers','cube','maze'].map(k=>window.ARCADE&&window.ARC
 GAMES.slice(1).forEach(q=>{q.group.visible=false;scene.add(q.group);});
 function openGame(i){
   hands.forEach(H=>{H.item=null;H.cable=null;H.used=true;});if(GAME.clear)GAME.clear();GAME.group.visible=false;
-  GAME=GAMES[i];S.gi=i;GAME.group.visible=true;scene.fog.near=GAME.fog[0];scene.fog.far=GAME.fog[1];S.left=+$('dur').value||0;
+  GAME=GAMES[i];S.gi=i;GAME.group.visible=true;if(!openGame.fc)openGame.fc=[scene.fog.color.clone(),scene.background&&scene.background.isColor?scene.background.clone():null];scene.fog.color.copy(GAME.fogColor?new THREE.Color(GAME.fogColor):openGame.fc[0]);if(openGame.fc[1])scene.background.copy(GAME.fogColor?scene.fog.color:openGame.fc[1]);scene.fog.near=GAME.fog[0];scene.fog.far=GAME.fog[1];S.left=+$('dur').value||0;
   hands.forEach(H=>{const q=ranges(H.i),v=vin[H.i];['x','y','z'].forEach(a=>{H[a]=clamp(H[a],...q[a]);v[a]=clamp(v[a],...q[a]);});});GAME.build();
 }
 function jumpGame(d){openGame((S.gi+d+GAMES.length)%GAMES.length);TALK.until=0;setMode('play');}
@@ -1180,8 +1180,8 @@ async function ledClose(msg){
 function ledEvent(e){LED.ev=e;}
 function ledTick(now){
   if(!LED.w||LED.busy){if(!LED.w)LED.ev='';return;}
-  const s=(hands.some(H=>H.in)?'1':'0')+LED.ev;if(s===LED.last&&now-LED.lastT<1000)return;
-  LED.last=s.slice(0,1);LED.ev='';LED.lastT=now;LED.busy=true;
+  const s=(hands.some(H=>H.in)?'1':'0')+(GAME.id==='maze'&&S.mode!=='idle'?'M':'')+LED.ev;if(s===LED.last&&now-LED.lastT<1000)return;
+  LED.last=s.replace(/[A-L].*/,'');LED.ev='';LED.lastT=now;LED.busy=true;
   LED.w.write(new TextEncoder().encode(s+'\n')).catch(()=>ledClose('החיבור ל־micro:bit נפל')).finally(()=>{LED.busy=false;});
 }
 if('serial' in navigator){
