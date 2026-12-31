@@ -619,7 +619,7 @@ function makeHand(i){
   const palm=add(new THREE.SphereGeometry(.3,20,14),glove,0,0,0,h);palm.scale.set(1.02,1.05,.55);
   const fing=[-.21,-.07,.07,.21].map((x,k)=>{const a=new THREE.Group();a.position.set(x,.2,0);h.add(a);const L=[.2,.24,.23,.18][k];
     add(new THREE.CapsuleGeometry(.075,L,4,10),glove,0,L/2,0,a);const b=new THREE.Group();b.position.y=L+.03;a.add(b);add(new THREE.CapsuleGeometry(.07,L*.75,4,10),glove,0,L*.4,0,b);return {a,b};});
-  const th=new THREE.Group();th.position.set(s*-.25,-.05,-.02);h.add(th);add(new THREE.CapsuleGeometry(.08,.24,4,10),glove,0,.15,0,th);
+  const th=new THREE.Group();th.position.set(s*.25,-.05,-.02);h.add(th);add(new THREE.CapsuleGeometry(.08,.24,4,10),glove,0,.15,0,th);
   const cf=add(new THREE.CylinderGeometry(.24,.27,.2,20),cuff,0,-.36,0,h);cf.scale.z=.75;
   const arm=add(new THREE.CylinderGeometry(.17,.25,1,18),slv,0,0,0,g);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.visible=false;scene.add(g);
@@ -628,7 +628,7 @@ function makeHand(i){
     this.curl+=((grip?1:0)-this.curl)*Math.min(1,dt*16);const c=this.curl;
     const sh=V(s*6.4,p.y*.35-.5,p.z+.5),d=p.clone().sub(sh).normalize(),x=d.clone().cross(f).normalize(),z=x.clone().cross(d);
     mx.makeBasis(x,d,z);h.quaternion.setFromRotationMatrix(mx);h.position.copy(p);
-    fing.forEach(q=>{q.a.rotation.x=-.12-c*1.45;q.b.rotation.x=-.15-c*1.6;});th.rotation.z=s*(.75-c*.35);th.rotation.x=-c*.9;
+    fing.forEach(q=>{q.a.rotation.x=-.12-c*1.45;q.b.rotation.x=-.15-c*1.6;});th.rotation.z=-s*(.75-c*.35);th.rotation.x=-c*.9;
     const e=p.clone().addScaledVector(d,-.42*sz),L=e.distanceTo(sh);arm.position.copy(e).add(sh).multiplyScalar(.5);arm.scale.set(sz,L,sz);arm.quaternion.setFromUnitVectors(up,d);
     this.dir=d;}};
 }
