@@ -1042,7 +1042,7 @@ function rules(now,dt){
 
 // ---------- games: played in this order, then back to the opening screen ----------
 const solo=(now,inside)=>inside.length===1&&now-Math.max(...hands.filter(H=>!H.in).map(H=>H.seen||0))>4000;
-const CTX={mine:new URLSearchParams(location.search).get('mine'),THREE,V,std,add,tex,badge,clamp,rnd,pick,scr,unscr,CD,CY,FL,PCOL,$,S,hands,HEAD,beep,noise,buzz,sparks,react,progress,solo,
+const CTX={THREE,V,std,add,tex,badge,clamp,rnd,pick,scr,unscr,CD,CY,FL,PCOL,$,S,hands,HEAD,beep,noise,buzz,sparks,react,progress,solo,
   win(){if(S.mode==='play')setMode('win');},
   advance(){S.prog=performance.now();S.stage=0;},
   say(k){if(!quiet(performance.now()))return false;talk(bag(k),true);return true;},
