@@ -1,4 +1,4 @@
-// Shape cube: a 3x3x3 grid that fills the screen, nine solids (balls, cubes, pyramids) and a faded copy of each one in its own cell.
+// Shape cube: a 3x3x3 grid that fills the screen, five solids (balls, cubes, a pyramid) and a faded copy of each one in its own cell.
 // A solid stays wherever it is put down. One of them is too heavy for a single hand.
 (window.ARCADE=window.ARCADE||{}).cube=X=>{
   const {THREE,V,std,add,clamp,beep,sparks,hands,S}=X;
@@ -11,7 +11,7 @@
     [[p,'#8fd8ff',.8],[q,'#5aa0d8',.17]].forEach(([a,c,o])=>{const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.add(new THREE.LineSegments(e,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:o,fog:false,depthWrite:false})));});}
   const pyr=new THREE.ConeGeometry(.36,.5,4);pyr.rotateY(Math.PI/4);
   const GEO={ball:new THREE.SphereGeometry(.27,32,24),box:new THREE.BoxGeometry(.44,.44,.44),pyramid:pyr};
-  const KIND=[['ball','#ff2d3f'],['ball','#ffd21f'],['ball','#2f6bff'],['box','#22c55e'],['box','#ff8a1f'],['box','#f1f4ff'],['pyramid','#a94dff'],['pyramid','#1fe0e8'],['pyramid','#ff6fc8']];
+  const KIND=[['ball','#ff2d3f'],['ball','#2f6bff'],['box','#22c55e'],['box','#f1f4ff'],['pyramid','#ffd21f']];
   const cellG=new THREE.BoxGeometry(C.x*.96,C.y*.96,C.z*.96),cellE=new THREE.EdgesGeometry(cellG);
   const items=KIND.map(([kind,color])=>{
     const geo=GEO[kind],heavy=color==='#f1f4ff',p=new THREE.Group(),m=std(color,{roughness:.32,emissive:color,emissiveIntensity:.25,fog:false});add(geo,m,0,0,0,p).castShadow=true;
@@ -36,9 +36,9 @@
   const mix=a=>a.sort(()=>Math.random()-.5);
   const G={id:'cube',group:g,fog:[10.4,15.5],face:[1.0,-6.2,.24],world:true,handSize:.75,xr:[[-R.x,R.x],[-R.x,R.x]],yr:[-R.y,R.y],zr:[-R.z,R.z],items,put,ctr,
     toWorld:H=>g.localToWorld(V(H.x,H.y,H.z)),
-    build(){// one target and one loose solid in each of the nine lines of sight, never in the same cell
-      const col=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)col.push([i,j]);const a=mix(col.slice()),b=a.slice(1).concat([a[0]]),hk=a.map(()=>Math.floor(Math.random()*N));
-      items.forEach((it,n)=>{it.home=[...a[n],hk[n]];const t=hk[(n+1)%a.length],o=[0,1,2].filter(k=>k!==t);it.cell=[...b[n],o[Math.floor(Math.random()*o.length)]];it.pos.copy(ctr(...it.cell));it.by=[];it.done=it.lifted=false;it.hint=it.rest=0;it.t.position.copy(ctr(...it.home));});},
+    build(){// the loose solids go to lines of sight that hold no target, as long as there are any, and never into a target cell
+      const col=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)col.push([i,j]);const a=mix(col.slice()),b=a.map((_,n)=>(n+KIND.length)%a.length),hk=a.map(()=>Math.floor(Math.random()*N));
+      items.forEach((it,n)=>{it.home=[...a[n],hk[n]];const t=b[n]<KIND.length?hk[b[n]]:-1,o=[0,1,2].filter(k=>k!==t);it.cell=[...a[b[n]],o[Math.floor(Math.random()*o.length)]];it.pos.copy(ctr(...it.cell));it.by=[];it.done=it.lifted=false;it.hint=it.rest=0;it.t.position.copy(ctr(...it.home));});},
     clear(){},onStop(){items.forEach(i=>i.by=[]);},
     step(now,dt,inside){
       hands.forEach(H=>{
