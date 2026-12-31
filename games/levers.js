@@ -1,15 +1,16 @@
-// Lever game: two corridors, six levers in each. Every lever has a hidden partner on the other side.
+// Lever game: two corridors, four levers in each. Every lever has a hidden partner on the other side.
 // Raising a lever drops its partner, unless somebody holds the partner up (or, for a lone player, a clamp does).
 // Two partners that are up together lock, and the light of one more corridor segment comes on.
 (window.ARCADE=window.ARCADE||{}).levers=X=>{
   const {THREE,V,std,add,tex,clamp,rnd,scr,unscr,FL,CY,beep,noise,sparks,hands,S}=X;
-  const g=new THREE.Group(),L=.74,UP=1.12,GRAB=.75,CLAMP_MS=20000;
+  const g=new THREE.Group(),L=.74,UP=1.12,GRAB=.85,CLAMP_MS=20000;
   // plan of the mine (right side, the left is a mirror): a rock corner points at the players, a gallery runs away on each side of it
   const E=[6.35,-8.8],Q0=[0,-.9],wl=Math.hypot(E[0]-Q0[0],E[1]-Q0[1]),wd=[(E[0]-Q0[0])/wl,(E[1]-Q0[1])/wl],wn=[-wd[1],wd[0]];
   const wp=(s,t,y,o=0)=>V(s*(Q0[0]+(E[0]-Q0[0])*t+wn[0]*o),y,Q0[1]+(E[1]-Q0[1])*t+wn[1]*o),TOPY=3.05;
   const Y={rock:'#4b4c4f',rough:.85,lamp:'#eaf4ff',fog:'#0d0708',floor:'#3d3e42',sky:[.85,1.1],lever:'#ffc629'};
   const hash=(a,b,c)=>{const q=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return q-Math.floor(q);};
   const bump=(a,b,c)=>.5*Math.sin(a*1.7+c)*Math.cos(b*1.9-c)+.55*(hash(Math.round(a*3),Math.round(b*3),c)-.5)+.3*Math.sin(a*4.3+b*3.1);
+  const COL=[.27,.68],SC=[1.08,1.42],ROW=[1.2,1.36],PW=[1.15,1.6],PH=[2.05,2.45];// the two columns of levers: place on the wall, size, row offset, plate
   const grain=tex(512,512,(x,w,h)=>{x.fillStyle='#9a9a9a';x.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const q=Math.random(),r=2+q*q*34,c=Math.random()<.55?0:255;x.fillStyle=`rgba(${c},${c},${c},${.03+Math.random()*.09})`;x.beginPath();const a=rnd(0,w),b=rnd(0,h);for(let k=0;k<6;k++)x.lineTo(a+Math.cos(k+q)*r*rnd(.5,1.2),b+Math.sin(k+q)*r*rnd(.4,1));x.fill();}
     x.strokeStyle='rgba(0,0,0,.55)';for(let i=0;i<26;i++){x.lineWidth=rnd(.6,2.4);x.beginPath();let a=rnd(0,w),b=rnd(0,h);x.moveTo(a,b);for(let k=0;k<7;k++){a+=rnd(-34,34);b+=rnd(-10,30);x.lineTo(a,b);}x.stroke();}},true);
   const rockM=new THREE.MeshStandardMaterial({map:grain,bumpMap:grain,bumpScale:2.5,color:Y.rock,roughness:Y.rough,metalness:.12,flatShading:true,side:THREE.DoubleSide});
@@ -36,7 +37,7 @@
     // cables or pipes along the lever wall
     [.0,.17,.34].forEach((o,i)=>{const p=add(new THREE.CylinderGeometry(.055,.055,wl+.4,8),i===1?steelM:dm,0,0,0,g);p.position.copy(wp(s,.5,TOPY-.55+o,.2));p.quaternion.setFromUnitVectors(V(0,1,0),V(s*wd[0],0,wd[1]));});
     // steel plates carry the levers
-    [.19,.42,.76].forEach((t,k)=>[1,-1].forEach(r=>{const p=box([.95,1.12,1.4][k],[1.9,2.05,2.3][k],.12,steelM,0,0,0);p.position.copy(wp(s,t,.25+r*(1.17+.1*k),.1));p.rotation.y=yaw;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>add(new THREE.SphereGeometry(.045,8,6),steelM,a*([.95,1.12,1.4][k]/2-.1),b*([1.9,2.05,2.3][k]/2-.1),.07,p));}));
+    COL.forEach((t,k)=>[1,-1].forEach(r=>{const p=box(PW[k],PH[k],.12,steelM,0,0,0);p.position.copy(wp(s,t,.25+r*ROW[k],.1));p.rotation.y=yaw;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>add(new THREE.SphereGeometry(.045,8,6),steelM,a*(PW[k]/2-.1),b*(PH[k]/2-.1),.07,p));}));
     // lamps: two over the levers, one in the gallery; each belongs to a pair
     [[.3,.95],[.66,1.05]].map(([t,o])=>wp(s,t,TOPY-.42,o)).concat([V(s*8.1,TOPY-.5,-9.9)]).forEach((p,k)=>{
       const q=new THREE.Group();q.position.copy(p);g.add(q);const m=new THREE.MeshBasicMaterial({color:'#15120f',fog:false}),sc=[1,1.15,1.5][k];q.scale.setScalar(sc);
@@ -54,7 +55,7 @@
   const dust=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:240*3},(_,i)=>i%3===0?rnd(-6,6):i%3===1?rnd(FL,TOPY):rnd(-8,4)),3)),new THREE.PointsMaterial({color:Y.lamp,size:.03,transparent:true,opacity:.35,depthWrite:false}));g.add(dust);
   // ---- levers (slide reference: half-round base with a D handle)
   function lever(s,k){
-    const c=k%3,sc=[.92,1.08,1.3][c],y=.25+(k<3?1:-1)*(1.17+.1*c),q=new THREE.Group();q.position.copy(wp(s,[.19,.42,.76][c],y,.17));q.rotation.y=s*.6;q.scale.setScalar(sc);g.add(q);
+    const c=k%2,sc=SC[c],y=.25+(k<2?1:-1)*ROW[c],q=new THREE.Group();q.position.copy(wp(s,COL[c],y,.17));q.rotation.y=s*.6;q.scale.setScalar(sc);g.add(q);
     const plate=add(new THREE.BoxGeometry(.5,1.02,.1),blk,0,0,.02,q);plate.castShadow=true;
     [[.31,.13,blk],[.335,.05,steelM],[.12,.19,steelM]].forEach(([r,h,m])=>{const d=add(new THREE.CylinderGeometry(r,r,h,28,1,false,0,Math.PI),m,0,0,.06,q);d.rotation.set(0,0,Math.PI/2);d.castShadow=true;});
     const arm=new THREE.Group();arm.position.z=.12;q.add(arm);// points along +Z when level
@@ -65,11 +66,13 @@
     const cl=new THREE.Group();add(new THREE.BoxGeometry(.42,.14,.2),std('#ff2f45',{emissive:'#ff2f45',emissiveIntensity:.4}),0,0,0,cl);[-1,1].forEach(e=>add(new THREE.BoxGeometry(.07,.3,.22),std('#d9dee8',{metalness:.7,roughness:.3}),e*.24,.08,0,cl));cl.visible=false;q.add(cl);
     return {s,k,q,sc,arm,hm,lm,cl,a:-UP,up:false,held:null,lock:false,mate:null,clampT:0,hint:0};
   }
-  const levers=[1,-1].flatMap(s=>[0,1,2,3,4,5].map(k=>lever(s,k)));
+  const levers=[1,-1].flatMap(s=>[0,1,2,3].map(k=>lever(s,k)));
   const v=V(0,0,0),tip=l=>{l.q.updateWorldMatrix(true,false);return v.set(0,Math.sin(l.a)*L,.12+Math.cos(l.a)*L).applyMatrix4(l.q.matrixWorld).clone();};
   let locked=0,fails=0;
-  const G={id:'levers',group:g,fisheye:true,fog:[11,34],fogColor:Y.fog,face:[1.42,.55,.07],xr:[[.35,4.9],[-4.9,-.35]],levers,
-    build(){locked=0;fails=0;const r=levers.slice(0,6),l=levers.slice(6).sort(()=>Math.random()-.5);
+  const G={id:'levers',group:g,fisheye:true,depth:true,
+    handSize:H=>.5+1.15*clamp((H.z-.35)/.9,0,1),// far from the players is small, close is big
+    fog:[11,34],fogColor:Y.fog,face:[1.42,.55,.07],xr:[[.35,4.9],[-4.9,-.35]],levers,
+    build(){locked=0;fails=0;const r=levers.slice(0,4),l=levers.slice(4).sort(()=>Math.random()-.5);
       levers.forEach(q=>{q.held=null;q.lock=false;q.clampT=0;q.hint=0;});
       r.forEach((q,i)=>{q.mate=l[i];l[i].mate=q;q.up=Math.random()<.5;l[i].up=!q.up;[q,l[i]].forEach(e=>e.a=e.up?UP:-UP);});
       lamps.forEach(q=>q.v=0);},
@@ -90,7 +93,7 @@
         if(b){H.item=b;b.held=H;b.clampT=0;beep(420,.05);}
       });
       if(fails>=4&&X.say('leverFail'))fails=0;
-      if(locked===6)X.win();
+      if(locked===4)X.win();
     },
     draw(now,dt){
       levers.forEach(l=>{
@@ -101,13 +104,13 @@
         l.lm.color.set(l.lock?'#3dff9a':hin&&Math.sin(now/110)>0?'#ffffff':l.up?'#ffb02e':'#ff2a2a');
         l.cl.visible=!!l.clampT;if(l.clampT){l.cl.position.set(0,Math.sin(UP)*.45,.12+Math.cos(UP)*.45);l.cl.rotation.x=-UP;l.cl.position.x=l.clampT-now<5000?Math.sin(now/30)*.03:0;}
       });
-      lamps.forEach(q=>{const on=(q.k*2+(q.s<0?1:0))<locked;q.v+=((on?1:0)-q.v)*(1-Math.exp(-dt*3));const f=on&&q.v<.8&&Math.random()<.25?.2:1,c=q.l.color,b=.07+q.v*f*1.25;q.m.color.setRGB(c.r*b,c.g*b,c.b*b);q.l.intensity=q.v*f*(q.k===2?34:15);});
-      const a=Math.max(0,Math.sin(now/260))*(locked<6?1:0);redM.color.setRGB(.25+a*.9,.02,.02);beacons.forEach(l=>l.intensity=a*22);
+      lamps.forEach(q=>{const on=q.k===2?locked===4:q.k*2+(q.s<0?1:0)<locked;q.v+=((on?1:0)-q.v)*(1-Math.exp(-dt*3));const f=on&&q.v<.8&&Math.random()<.25?.2:1,c=q.l.color,b=.07+q.v*f*1.25;q.m.color.setRGB(c.r*b,c.g*b,c.b*b);q.l.intensity=q.v*f*(q.k===2?34:15);});
+      const a=Math.max(0,Math.sin(now/260))*(locked<4?1:0);redM.color.setRGB(.25+a*.9,.02,.02);beacons.forEach(l=>l.intensity=a*22);
       dust.rotation.y=Math.sin(now/9000)*.1;dust.position.y=Math.sin(now/4000)*.15;
     },
     // the hand sticks to the handle it holds
     grip(H){return H.item?tip(H.item):null;},
-    lights(now){return [Y.sky[0]+locked*.07,Y.sky[1]+locked*.05];},
+    lights(now){return [Y.sky[0]+locked*.1,Y.sky[1]+locked*.08];},
     onStop(){levers.forEach(l=>{l.held=null;});},
     hint(inside,now){const l=levers.find(q=>q.held&&q.up)||levers.find(q=>!q.lock);if(l)l.hint=l.mate.hint=now+7000;return inside.length===1?'leverAlone':'leverHold';}
   };

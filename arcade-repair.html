@@ -106,7 +106,7 @@ kbd{background:#15181f;border:1px solid var(--line);border-radius:4px;padding:0 
   <label class="check"><input type="checkbox" id="help"> טקסט עזרה על המסך (לבדיקה)</label>
   <div><label for="voice">הקול של הפרצוף</label><div class="row"><select id="voice"></select><button id="voiceTry">נסה</button></div></div>
   <label class="check"><input type="checkbox" id="kbd" checked> עכבר ומקלדת (לבדיקה)</label>
-  <div class="note">עכבר: לחיצה מכניסה יד, לחיצה ארוכה היא אגרוף. <kbd>1</kbd> יד ימין, <kbd>2</kbd> יד שמאל. היד השנייה נשארת במקום, כך שאפשר להחזיק שני כבלים לבד. <kbd>0</kbd> מוציא את הידיים.<br>מקלדת, ימין: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ו<kbd>רווח</kbd>. שמאל: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> ו־<kbd>Enter</kbd>. עומק בקובייה ובמבוך: גלגלת העכבר, או <kbd>Q</kbd><kbd>E</kbd> ו־<kbd>U</kbd><kbd>O</kbd>.<br>במקלדת המספרים: <kbd>6</kbd> למשחק הבא, <kbd>4</kbd> למשחק הקודם.</div>
+  <div class="note">עכבר: לחיצה מכניסה יד, לחיצה ארוכה היא אגרוף. <kbd>1</kbd> יד ימין, <kbd>2</kbd> יד שמאל. היד השנייה נשארת במקום, כך שאפשר להחזיק שני כבלים לבד. <kbd>0</kbd> מוציא את הידיים.<br>מקלדת, ימין: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ו<kbd>רווח</kbd>. שמאל: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> ו־<kbd>Enter</kbd>. עומק בידיות, בקובייה ובמבוך: גלגלת העכבר, או <kbd>Q</kbd><kbd>E</kbd> ו־<kbd>U</kbd><kbd>O</kbd>.<br>במקלדת המספרים: <kbd>6</kbd> למשחק הבא, <kbd>4</kbd> למשחק הקודם.</div>
   <h2>לדים (micro:bit)</h2>
   <button id="ledBtn">חבר micro:bit</button>
   <div id="ledSt" class="note">לא מחובר. מחברים את ה־micro:bit ב־USB ולוחצים על הכפתור.</div>
@@ -720,7 +720,7 @@ function mouseTo(e){
   if(GAME.world){const a=GAME.group.worldToLocal(V(0,CY,CD)),b=GAME.group.worldToLocal(V(x,y,0)).sub(a),k=(v.z-a.z)/b.z;x=a.x+b.x*k;y=a.y+b.y*k;}// where the mouse ray meets the depth of this hand
   v.x=clamp(x,...q.x);v.y=clamp(y,...q.y);
 }
-canvas.addEventListener('wheel',e=>{if(!$('kbd').checked||!GAME.world)return;e.preventDefault();const q=ranges(act).z;vin[act].z=clamp(vin[act].z-Math.sign(e.deltaY)*(q[1]-q[0])/12,...q);mouseTo(e);},{passive:false});
+canvas.addEventListener('wheel',e=>{if(!$('kbd').checked||!(GAME.world||GAME.depth))return;e.preventDefault();const q=ranges(act).z;vin[act].z=clamp(vin[act].z-Math.sign(e.deltaY)*(q[1]-q[0])/12,...q);mouseTo(e);},{passive:false});
 canvas.addEventListener('pointerdown',e=>{if(!$('kbd').checked)return;canvas.setPointerCapture(e.pointerId);const n=!vin[act].on;vin[act].on=true;mouseTo(e);vin[act].fist=!n;});
 canvas.addEventListener('pointermove',e=>{if($('kbd').checked&&vin[act].on)mouseTo(e);});
 canvas.addEventListener('pointerup',()=>{vin[act].fist=false;});
@@ -743,7 +743,7 @@ function stepHand(H,now,dt){
     const f=1-Math.pow(.0000008,dt);H.x+=(t.x-H.x)*f;H.y+=(t.y-H.y)*f;H.z+=(t.z-H.z)*f;H.seen=now;updateGrip(H,pose,now);
   }else if(H.in&&now-H.seen>650){H.in=false;H.grip=false;H.pose=null;}
   if(GAME.world)H.w=GAME.toWorld(H);else{H.w=unscr(H.x,H.y,H.z);if(H.w.y<FL+.24)H.w.y=FL+.24;}
-  {const q=scr(H.w);H.sx=q.x;H.sy=q.y;}const at=GAME.grip&&H.in?GAME.grip(H):null;if(at)H.w=at;H.m.size=GAME.handSize||1;
+  {const q=scr(H.w);H.sx=q.x;H.sy=q.y;}const at=GAME.grip&&H.in?GAME.grip(H):null;if(at)H.w=at;H.m.size=typeof GAME.handSize==='function'?GAME.handSize(H):GAME.handSize||1;
   H.m.g.visible=H.in;if(H.in)H.m.set(H.w,H.grip,dt);
 }
 
