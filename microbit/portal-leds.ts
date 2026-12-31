@@ -6,18 +6,17 @@
 // המשחק שולח שורה בכל שינוי ופעם בשנייה. שתי הספרות הראשונות: יד בפורטל 1, יד בפורטל 2 (1 = יש, 0 = אין).
 // M = עכשיו משחק המבוך: כשיד בפנים, כל פס בצבע של הטבעת שלו (פורטל 1 אדום, פורטל 2 כחול).
 // אחריהן לפעמים אירועים, כל אחד עם מספר הפורטל שלו:
-//   C = פעולה נכונה, B = פעולה שגויה, Z = התחשמלות במבוך. למשל "10C1" או "11MZ2".
+//   C = הצלחה, B = שגיאה, Z = התחשמלות במבוך או הפסד במשחק. למשל "10C1" או "11MZ2".
 // שורה מהגרסה הישנה של המשחק (ספרה אחת, אות בלי מספר) מפעילה את שני הפסים יחד.
 //
-//   המתנה (אין יד)        אדום קבוע
-//   יד נכנסת              ירוק מהבהב, ואז ירוק קבוע כל עוד היד בפנים
-//   יד יוצאת              כתום מהבהב 10 שניות, ואז חזרה לאדום
-//   פעולה נכונה           כחול מהבהב (שנייה)
-//   פעולה שגויה           צהוב מהבהב (שנייה)
-//   נגיעה בחוט החשמלי     אדום מהבהב (2 שניות)
+//   אין יד                כתום מהבהב, עד שנכנסת יד
+//   יד נכנסת              ירוק מהבהב, ואז כחול קבוע כל עוד היד בפנים
+//   הצלחה או ניצחון       ירוק מהבהב (שנייה)
+//   שגיאה                 אדום מהבהב (שנייה)
+//   התחשמלות או הפסד      אדום מהבהב (2 שניות)
 //
 // בדיקה בלי המשחק: A = יד נכנסת/יוצאת בפורטל 1, B = אותו דבר בפורטל 2,
-// A+B = האירוע הבא בתור: נכון 1, נכון 2, שגוי 1, שגוי 2, התחשמלות 1, התחשמלות 2
+// A+B = האירוע הבא בתור: הצלחה 1, הצלחה 2, שגיאה 1, שגיאה 2, הפסד 1, הפסד 2
 
 const LEDS1 = 30         // מספר הלדים בפס של פורטל 1
 const LEDS2 = 30         // מספר הלדים בפס של פורטל 2
@@ -27,7 +26,6 @@ const RED = neopixel.rgb(255, 0, 0)
 const GREEN = neopixel.rgb(0, 255, 40)
 const ORANGE = neopixel.rgb(255, 90, 0)
 const BLUE = neopixel.rgb(0, 60, 255)
-const YELLOW = neopixel.rgb(255, 190, 0)
 const OFF = neopixel.rgb(0, 0, 0)
 
 let maze = false         // עכשיו משחק המבוך
@@ -35,9 +33,9 @@ let maze = false         // עכשיו משחק המבוך
 class Portal {
     strip: neopixel.Strip
     ring: number         // צבע הטבעת במבוך
-    mode: number         // 0 המתנה, 1 יד נכנסה, 2 יד בפנים, 3 יד יצאה
+    mode: number         // 0 אין יד, 1 יד נכנסה, 2 יד בפנים
     since: number
-    flash: number        // 0 בלי, 1 כחול (נכון), 2 צהוב (שגוי), 3 אדום (התחשמלות)
+    flash: number        // 0 בלי, 1 ירוק (הצלחה), 2 אדום (שגיאה), 3 אדום ארוך (התחשמלות, הפסד)
     flashSince: number
 
     constructor(pin: DigitalPin, leds: number, ring: number) {
@@ -54,10 +52,10 @@ class Portal {
         this.since = input.runningTime()
     }
     hand(inside: boolean) {
-        if (inside && (this.mode == 0 || this.mode == 3)) this.setMode(1)
-        if (!inside && (this.mode == 1 || this.mode == 2)) this.setMode(3)
+        if (inside && this.mode == 0) this.setMode(1)
+        if (!inside && this.mode != 0) this.setMode(0)
     }
-    toggle() { this.hand(this.mode == 0 || this.mode == 3) }
+    toggle() { this.hand(this.mode == 0) }
     doFlash(f: number) {
         this.flash = f
         this.flashSince = input.runningTime()
@@ -70,20 +68,17 @@ class Portal {
         let t = now - this.since
         let ft = now - this.flashSince
         if (this.flash > 0 && ft < (this.flash == 3 ? 2000 : 1000)) {
-            this.blink(this.flash == 1 ? BLUE : this.flash == 2 ? YELLOW : RED, ft, 125)
+            this.blink(this.flash == 1 ? GREEN : RED, ft, 125)
             return
         }
         this.flash = 0
         if (this.mode == 0) {
-            this.strip.showColor(RED)
+            this.blink(ORANGE, t, 500)
         } else if (this.mode == 1) {
             this.blink(GREEN, t, 180)
             if (t > 1500) this.setMode(2)
-        } else if (this.mode == 2) {
-            this.strip.showColor(maze ? this.ring : GREEN)
         } else {
-            this.blink(ORANGE, t, 300)
-            if (t > 10000) this.setMode(0)
+            this.strip.showColor(maze ? this.ring : BLUE)
         }
     }
 }

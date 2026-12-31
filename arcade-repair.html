@@ -1003,7 +1003,7 @@ function setMode(m){
   if((m==='win'||m==='lose')&&GAME.onStop){GAME.onStop();hands.forEach(H=>{H.item=null;});}
   if(m==='win'||m==='lose')hands.forEach(H=>{if(H.cable){const c=H.cable;H.cable=null;c.hold=[];c.state='free';}});
   if(m==='win'){ledEvent('C');talk(bag(S.gi===GAMES.length-1?'end':'win'),true);[523,659,784,1047,784,1047,1319].forEach((f,i)=>beep(f,.18,.3+i*.13,'square',.09));for(let i=0;i<4;i++)setTimeout(()=>sparks(V(rnd(-4,4),rnd(0,2),.8),45,pick(RAINBOW),5),i*350);}
-  if(m==='lose'){talk(bag('lose'),true);shake=.8;noise(.7,.5);[330,262,196,131].forEach((f,i)=>beep(f,.3,.15+i*.2,'sawtooth',.13));sockets.forEach(s=>sparks(s.tip,45));}
+  if(m==='lose'){ledEvent('Z');talk(bag('lose'),true);shake=.8;noise(.7,.5);[330,262,196,131].forEach((f,i)=>beep(f,.3,.15+i*.2,'sawtooth',.13));sockets.forEach(s=>sparks(s.tip,45));}
 }
 function hint(H,now){
   if(NOTE[H.i].u>now)return NOTE[H.i].t;
@@ -1167,7 +1167,7 @@ if(navigator.mediaDevices){
 // ---------- LED strip on a micro:bit (USB serial) ----------
 // one strip per portal. One line per change (and every second): two digits, is a hand inside portal 1 and portal 2 (1/0),
 // M while the maze is on screen (each strip takes the color of its ring), then optional events, each a letter and its portal number: C = a correct action, B = a wrong action,
-// Z = an electric shock in the maze (red for 2 s). Example: 10C1, 11C1C2, 11MZ2
+// Z = an electric shock in the maze or a lost game (red for 2 s). Example: 10C1, 11C1C2, 11MZ2
 const LED={port:null,w:null,last:'',lastT:0,busy:false,ev:['','']},MB_VID=0x0d28;
 const ledSt=t=>{$('ledSt').textContent=t;};
 async function ledOpen(port){
