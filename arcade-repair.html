@@ -24,6 +24,7 @@ main{flex:1;display:grid;grid-template-columns:330px minmax(0,1fr) 280px;gap:12p
 body.play header,body.play aside{display:none}
 body.play main{grid-template-columns:minmax(0,1fr);padding:0}
 body.play .game{border-radius:0}
+@media(max-width:800px){body:not(.play){height:auto;overflow:auto}body:not(.play) main{display:flex;flex-direction:column}body:not(.play) .game{order:-1;flex:none;height:62vh}}
 .game{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:0;container-type:size}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .top{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1.4cqw;padding:.7cqw 1.8cqw;background:#0c0e13e8;border-radius:0 0 1.4cqw 1.4cqw;pointer-events:none}
