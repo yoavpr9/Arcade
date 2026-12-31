@@ -3,8 +3,8 @@
 // The game ends when the two rings touch, anywhere on the wire.
 (window.ARCADE=window.ARCADE||{}).maze=X=>{
   const {THREE,V,std,add,tex,clamp,rnd,pick,beep,sparks,hands,S,HEAD}=X;
-  const TOL=.5,ZW=.25,GRAB=1,ZAP=1500,LIVES=5,SLIP=140,DROP=350;// ring clearance, weight of depth errors, grab distance, shock ms, shocks until the ring goes home, grace ms for a slip and for an opened hand
-  const W=4,HY=1.95,HZ=1.35,g=new THREE.Group();g.position.set(0,-.22,0);g.scale.setScalar(.95);g.rotation.set(.2,-.16,0);
+  const TOL=.5,ZW=.4,GRAB=1,ZAP=1500,LIVES=5,SLIP=140,DROP=350;// ring clearance, weight of depth errors (depth counts, but less than sideways), grab distance, shock ms, shocks until the ring goes home, grace ms for a slip and for an opened hand
+  const W=4,HY=1.95,HZ=1.35,g=new THREE.Group();g.position.set(0,-.14,0);g.scale.setScalar(.95);g.rotation.set(.27,-.2,0);
   {// clear acrylic box with blue edges
     const b=new THREE.BoxGeometry(2*W+.5,2*HY+.5,2*HZ+.7);g.add(new THREE.LineSegments(new THREE.EdgesGeometry(b),new THREE.LineBasicMaterial({color:'#4fb8ff',transparent:true,opacity:.7,fog:false})));
     add(b,new THREE.MeshBasicMaterial({color:'#1b86d8',transparent:true,opacity:.045,side:THREE.BackSide,depthWrite:false,fog:false}),0,0,0,g);
@@ -16,15 +16,16 @@
     add(new THREE.CylinderGeometry(.035,.035,.3,8),steel,0,.61,0,h);const k=add(new THREE.CylinderGeometry(.1,.085,.55,14),std('#23262e',{roughness:.45,fog:false}),0,1.01,0,h);k.castShadow=true;[-.17,.17].forEach(y=>add(new THREE.CylinderGeometry(.103,.103,.045,16),m,0,1.01+y,0,h));q.add(h);g.add(q);
     return {H,q,m,r,h,au,hl,li,n:0,vis:V(0,0,0),off:V(0,0,0),pos:V(0,0,0),hd:V(0,-1,0),held:false,zap:0,shocks:0,offT:0,openT:0,dots:[]};});
   const arcs=Array.from({length:9},()=>{const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(27),3));const o=new THREE.Line(e,new THREE.LineBasicMaterial({color:'#c4ecff',transparent:true,opacity:.95,blending:THREE.AdditiveBlending,fog:false}));o.frustumCulled=false;g.add(o);const l=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:'#7cc8ff',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));l.scale.setScalar(.75);g.add(l);return {o,l,t:0,i:-1};});
-  // straight pieces that only slant: no turn is sharper than 50 degrees, and none leans more than 50 degrees off the way across
+  // the wire climbs, drops and runs to the front and the back of the box. Every corner is cut by a slanted piece, so every turn is 45 degrees
   function path(){
-    const MAX=50*Math.PI/180,N=9;let p;
-    for(let go=0;go<400;go++){
-      p=[V(W-.05,rnd(-.6,1),0)];let d=V(-1,0,0),ok=true;p.push(p[0].clone().addScaledVector(d,.75));
-      for(let i=1;i<N&&ok;i++){ok=false;const a=p[p.length-1],left=a.x+W-.05,dx=i===N-1?left:Math.min(left,rnd(.7,1.05)*left/(N-i));
-        for(let k=0;k<60;k++){const n=(i===N-1?V(-1,0,0):V(-1,rnd(-1.15,1.15),rnd(-.75,.75))).normalize(),t=n.angleTo(d);if(t>MAX||(i<N-1&&(t<.5||Math.acos(-n.x)>MAX)))continue;const e=a.clone().addScaledVector(n,dx/-n.x);if(Math.abs(e.y)>1.45||Math.abs(e.z)>1.05)continue;p.push(e);d=n;ok=true;break;}}
-      let flips=0,last=0;for(let i=1;i<p.length;i++){const s=Math.sign(Math.round((p[i].y-p[i-1].y)*20));if(s&&last&&s!==last)flips++;if(s)last=s;}
-      if(ok&&flips>=(go<300?3:1)&&Math.max(...p.map(q=>q.y))-Math.min(...p.map(q=>q.y))>(go<300?1.9:1.2))break;
+    const X0=W-.05,JOGS=6,d=Array.from({length:JOGS},()=>rnd(.3,.37)),ys=[-1.05,-.25,.55,1.35],zs=[-1.05,0,1.05],p=[];
+    let y=pick(ys.slice(1)),z=0,ax=Math.random()<.5?'y':'z';
+    const free=2*X0-2*d.reduce((s,q)=>s+q,0),w=Array.from({length:JOGS+1},(_,i)=>i%JOGS?rnd(.7,1.3):1.7),sum=w.reduce((s,q)=>s+q,0);
+    let x=X0;p.push(V(x,y,z));
+    for(let i=0;i<=JOGS;i++){
+      x-=w[i]/sum*free;p.push(V(x,y,z));if(i===JOGS)break;
+      const from=ax==='y'?y:z,can=(ax==='y'?ys:zs).filter(q=>Math.abs(q-from)>.7&&!(ax==='y'&&i>=JOGS-2&&q===ys[0])),far=can.filter(q=>Math.abs(q-from)>1),to=pick(far.length?far:can),s=Math.sign(to-from)*d[i],at=q=>ax==='y'?V(x,q,z):V(x,y,q);
+      x-=d[i];p.push(at(from+s));p.push(at(to-s));x-=d[i];if(ax==='y')y=to;else z=to;p.push(V(x,y,z));ax=ax==='y'?'z':'y';
     }
     const c=new THREE.CurvePath();let a=p[0];for(let i=1;i<p.length-1;i++){const u=p[i].clone().sub(p[i-1]),v=p[i+1].clone().sub(p[i]),r=Math.min(.17,u.length()*.45,v.length()*.45),s=p[i].clone().addScaledVector(u.normalize(),-r),e=p[i].clone().addScaledVector(v.normalize(),r);c.add(new THREE.LineCurve3(a,s));c.add(new THREE.QuadraticBezierCurve3(s,p[i],e));a=e;}c.add(new THREE.LineCurve3(a,p[p.length-1]));G.corners=p;return c;
   }
@@ -53,7 +54,7 @@
         const H=r.H,h=V(H.x,H.y,H.z);
         if(r.held){
           if(!H.grip||!H.in){r.openT=r.openT||now;if(!H.in||now-r.openT>DROP){zap(r,now);return;}}else r.openT=0;
-          const want=h.clone().add(r.off);want.z=pts[r.n].z+(want.z-pts[r.n].z)*.35;r.pos.lerp(want,1-Math.exp(-dt*20));
+          const want=h.clone().add(r.off);want.z=pts[r.n].z+(want.z-pts[r.n].z)*.85;r.pos.lerp(want,1-Math.exp(-dt*20));
           const o=rings[1-H.i],w=Math.round(1.3/ds);let b=r.n,m=1e9;for(let i=Math.max(0,r.n-w);i<=Math.min(pts.length-1,r.n+w);i++){if(H.i?i<=o.n+4:i>=o.n-4)continue;const d=wd(pts[i],r.pos);if(d<m){m=d;b=i;}}
           if(m<=TOL)r.n=b;if(m>TOL&&m<1e8){r.offT=r.offT||now;if(now-r.offT>SLIP){zap(r,now);return;}}else r.offT=0;
           const run=Math.abs(b-endIx(r))*ds;if(run>best[H.i]+1.4){best[H.i]=run;X.advance();}
