@@ -1,9 +1,9 @@
 // פס לדים שמגיב למשחק הכבלים: micro:bit V2 + פס WS2812B על P0
-// פס שני (לא חובה) על P1 מראה בדיוק אותו דבר
+// פס שני (לא חובה) על P1 מראה אותו דבר, חוץ מהמבוך: שם P0 (הפתח הימני) אדום ו־P1 (השמאלי) כחול
 // MakeCode: Extensions -> neopixel, ואז להדביק בלשונית JavaScript
 //
 // המשחק שולח שורה בכל שינוי ופעם בשנייה: 1 = יש יד בפנים, 0 = אין יד,
-// ואחריה לפעמים אות של אירוע: C = פעולה נכונה, B = פעולה שגויה, BZ = התחשמלות במבוך. למשל "1C".
+// ואחריה לפעמים אות של אירוע: C = פעולה נכונה, B = פעולה שגויה, BZ = התחשמלות במבוך, M = עכשיו משחק המבוך. למשל "1C".
 //
 //   המתנה (אין יד)        אדום קבוע
 //   יד נכנסת              ירוק מהבהב, ואז ירוק קבוע כל עוד היד בפנים
@@ -29,6 +29,7 @@ function show(color: number) {
 // מצבים: 0 המתנה, 1 יד נכנסה, 2 יד בפנים, 3 יד יצאה
 let mode = 0
 let since = 0
+let maze = false         // במבוך: כל פס בצבע של הטבעת שלו
 let flash = 0            // 0 בלי, 1 כחול (נכון), 2 צהוב (שגוי), 3 אדום (התחשמלות)
 let flashSince = 0
 
@@ -66,6 +67,7 @@ serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
     if (line.length == 0) return
     if (line.charAt(0) == "1") handIn()
     if (line.charAt(0) == "0") handOut()
+    maze = line.indexOf("M") >= 0
     if (line.indexOf("C") >= 0) doFlash(1)
     if (line.indexOf("B") >= 0) doFlash(2)
     if (line.indexOf("Z") >= 0) doFlash(3)
@@ -89,7 +91,12 @@ basic.forever(function () {
             blink(GREEN, t, 180)
             if (t > 1500) setMode(2)
         } else if (mode == 2) {
-            show(GREEN)
+            if (maze) {
+                strip.showColor(RED)      // P0 = הפתח הימני, הטבעת האדומה
+                strip2.showColor(BLUE)    // P1 = הפתח השמאלי, הטבעת הכחולה
+            } else {
+                show(GREEN)
+            }
         } else {
             blink(ORANGE, t, 300)
             if (t > 10000) setMode(0)
