@@ -98,7 +98,7 @@ kbd{background:#15181f;border:1px solid var(--line);border-radius:4px;padding:0 
 </div>
 <aside class="params">
   <h2>משחק</h2>
-  <button class="primary" id="newRound">סיבוב חדש</button>
+  <button class="primary" id="newRound">איפוס למסך הפתיחה (R)</button>
   <div><label for="dur">זמן לסיבוב</label><select id="dur"><option value="60">60 שניות</option><option value="90">90 שניות</option><option value="150">150 שניות</option><option value="0" selected>בלי שעון</option></select></div>
   <label class="check"><input type="checkbox" id="clip" checked> תפס עזר לשחקן יחיד</label>
   <label class="check"><input type="checkbox" id="deep"> דרוש דיוק גם בעומק</label>
@@ -684,6 +684,7 @@ const vin=[0,1].map(i=>({on:false,x:i?-3:3,y:0,z:.7,fist:false}));// virtual (te
 let act=0;
 const keys={},KB=[['KeyA','KeyD','KeyS','KeyW','Space'],['KeyJ','KeyL','KeyK','KeyI','Enter']];
 addEventListener('keydown',e=>{
+  if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)resetGame();return;}// works from any focus; Ctrl+R still reloads
   if(/SELECT|INPUT/.test(e.target.tagName))return;
   if(e.code==='KeyF'){togglePlay();return;}
   if(!$('kbd').checked)return;
@@ -1035,7 +1036,11 @@ function togglePlay(){
 }
 $('playBtn').onclick=togglePlay;
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('play'))togglePlay();});
-$('newRound').onclick=()=>{setMode('idle');$('newRound').blur();};
+function resetGame(){// back to the opening screen, as if nobody played yet
+  TALK.utt=null;TALK.until=0;TALK.last=0;TALK.nextInvite=0;TALK.said='';synth&&synth.cancel();
+  vin.forEach(v=>{v.on=v.fist=false;});HEAD.glitch=0;shake=0;setMode('idle');
+}
+$('newRound').onclick=()=>{resetGame();$('newRound').blur();};
 $('dur').addEventListener('change',()=>{S.left=+$('dur').value;});
 
 // ---------- main loop ----------
