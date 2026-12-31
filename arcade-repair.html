@@ -855,7 +855,7 @@ function talk(t,force){
 }
 const GAP=10000,quiet=now=>now>TALK.until+GAP;// silence between two remarks during a game
 function react(k,chance=1){if(!quiet(performance.now())||Math.random()>chance)return;talk(bag(k));}
-function progress(k){S.prog=performance.now();S.stage=0;react(k,.75);}
+function progress(k){S.prog=performance.now();S.stage=0;react(k,.75);ledEvent('C');}
 function watchStuck(now,inside){
   if(!inside.length){S.prog=Math.max(S.prog,now-6000);return;}
   const t=now-S.prog;
@@ -907,7 +907,7 @@ const zOk=(H,p)=>!$('deep').checked||Math.abs(H.z-clamp(p.z,.35,1.25))<.32;
 const dist=(H,p)=>{const a=scr(p);return Math.hypot(a.x-H.x,a.y-H.y);};
 function nearSocket(p){const a=scr(p);let b=null,m=PLUG;sockets.forEach(s=>{const q=scr(s.tip),d=Math.hypot(a.x-q.x,a.y-q.y);if(d<m){m=d;b=s;}});return b;}
 function noise(d=.25,vol=.25){if(!$('snd').checked)return;try{AC=AC||new AudioContext();const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/n,2)*(Math.random()<.35?1:.2);const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(AC.destination);s.start();}catch(e){}}
-const buzz=()=>{beep(140,.18,0,'sawtooth',.14);beep(105,.26,.16,'sawtooth',.14);};
+const buzz=()=>{ledEvent('B');beep(140,.18,0,'sawtooth',.14);beep(105,.26,.16,'sawtooth',.14);};
 function grab(H,c){
   if(c.state==='plug'){c.at.by=null;c.at=null;noise(.08,.12);}
   if(c.state==='clip')clipA.c=null;
@@ -1086,25 +1086,25 @@ if(navigator.mediaDevices){
     }
   })();
 }else msg('הדפדפן לא תומך במצלמה. פתח ב־Chrome.');
-// ---------- LED strips on a micro:bit (USB serial) ----------
-// sends one line per change (and every second): a letter per side, P1 then P2.
-// Y = no hand (yellow chase), H = hand inside (green blink, then slow blue), R = lost (red blink), W = won (rainbow)
-const LED={port:null,w:null,last:'',lastT:0,busy:false},MB_VID=0x0d28;
+// ---------- LED strip on a micro:bit (USB serial) ----------
+// one line per change (and every second): '1' or '0' = is any hand inside, then an optional event letter:
+// C = a correct action (cable plugged, knot untied, joined in the air), B = a wrong action (wrong socket, blocked move)
+const LED={port:null,w:null,last:'',lastT:0,busy:false,ev:''},MB_VID=0x0d28;
 const ledSt=t=>{$('ledSt').textContent=t;};
 async function ledOpen(port){
   try{await port.open({baudRate:115200});}catch(e){if(!port.writable){ledSt('לא הצלחתי לפתוח את ה־micro:bit. סגור את MakeCode או כל חלון אחר שמחובר אליו, ונסה שוב.');return;}}
-  LED.port=port;LED.w=port.writable.getWriter();LED.last='';ledSt('micro:bit מחובר ✓ הלדים עוקבים אחרי הידיים');$('ledBtn').textContent='נתק micro:bit';
+  LED.port=port;LED.w=port.writable.getWriter();LED.last='';ledSt('micro:bit מחובר ✓ הלדים מגיבים למשחק');$('ledBtn').textContent='נתק micro:bit';
 }
 async function ledClose(msg){
   const w=LED.w,p=LED.port;LED.w=LED.port=null;
   try{w&&w.releaseLock();}catch(e){}try{p&&await p.close();}catch(e){}
   ledSt(msg||'לא מחובר');$('ledBtn').textContent='חבר micro:bit';
 }
-const ledState=()=>hands.map(H=>S.mode==='lose'?'R':S.mode==='win'?'W':H.in?'H':'Y').join('');
+function ledEvent(e){LED.ev=e;}
 function ledTick(now){
-  if(!LED.w||LED.busy)return;
-  const s=ledState();if(s===LED.last&&now-LED.lastT<1000)return;
-  LED.last=s;LED.lastT=now;LED.busy=true;
+  if(!LED.w||LED.busy){if(!LED.w)LED.ev='';return;}
+  const s=(hands.some(H=>H.in)?'1':'0')+LED.ev;if(s===LED.last&&now-LED.lastT<1000)return;
+  LED.last=s.slice(0,1);LED.ev='';LED.lastT=now;LED.busy=true;
   LED.w.write(new TextEncoder().encode(s+'\n')).catch(()=>ledClose('החיבור ל־micro:bit נפל')).finally(()=>{LED.busy=false;});
 }
 if('serial' in navigator){
@@ -1114,7 +1114,7 @@ if('serial' in navigator){
   navigator.serial.getPorts().then(ps=>{const p=ps.find(q=>q.getInfo().usbVendorId===MB_VID);if(p&&!LED.port)ledOpen(p);});// reconnect on reload
 }else{$('ledBtn').disabled=true;ledSt('הדפדפן לא תומך בחיבור ל־micro:bit. פתח ב־Chrome או Edge.');}
 setMode('idle');
-window.game={LED,ledState,portals,slots,hands,vin,S,get cables(){return cables;},get sockets(){return sockets;},clipA,scr,setMode,frame,pause(v){paused=v;},render(){resize();draw3D();},HEAD,TALK,LINES,talk};
+window.game={LED,ledEvent,portals,slots,hands,vin,S,get cables(){return cables;},get sockets(){return sockets;},clipA,scr,setMode,frame,pause(v){paused=v;},render(){resize();draw3D();},HEAD,TALK,LINES,talk};
 loop();
 </script>
 </body>
