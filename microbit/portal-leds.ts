@@ -3,13 +3,14 @@
 // MakeCode: Extensions -> neopixel, ואז להדביק בלשונית JavaScript
 //
 // המשחק שולח שורה בכל שינוי ופעם בשנייה: 1 = יש יד בפנים, 0 = אין יד,
-// ואחריה לפעמים אות של אירוע: C = פעולה נכונה, B = פעולה שגויה. למשל "1C".
+// ואחריה לפעמים אות של אירוע: C = פעולה נכונה, B = פעולה שגויה, BZ = התחשמלות במבוך. למשל "1C".
 //
 //   המתנה (אין יד)        אדום קבוע
 //   יד נכנסת              ירוק מהבהב, ואז ירוק קבוע כל עוד היד בפנים
 //   יד יוצאת              כתום מהבהב 10 שניות, ואז חזרה לאדום
 //   פעולה נכונה           כחול מהבהב (שנייה)
 //   פעולה שגויה           צהוב מהבהב (שנייה)
+//   נגיעה בחוט החשמלי     אדום מהבהב (2 שניות)
 //
 // בדיקה בלי המשחק: A = יד נכנסת/יוצאת, B = פעולה נכונה, A+B = פעולה שגויה
 
@@ -28,7 +29,7 @@ function show(color: number) {
 // מצבים: 0 המתנה, 1 יד נכנסה, 2 יד בפנים, 3 יד יצאה
 let mode = 0
 let since = 0
-let flash = 0            // 0 בלי, 1 כחול (נכון), 2 צהוב (שגוי)
+let flash = 0            // 0 בלי, 1 כחול (נכון), 2 צהוב (שגוי), 3 אדום (התחשמלות)
 let flashSince = 0
 
 const RED = neopixel.rgb(255, 0, 0)
@@ -67,6 +68,7 @@ serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
     if (line.charAt(0) == "0") handOut()
     if (line.indexOf("C") >= 0) doFlash(1)
     if (line.indexOf("B") >= 0) doFlash(2)
+    if (line.indexOf("Z") >= 0) doFlash(3)
     led.toggle(2, 4)      // נקודה מהבהבת בתחתית המסך = מגיעות פקודות מהמשחק
 })
 
@@ -77,8 +79,8 @@ basic.forever(function () {
     let now = input.runningTime()
     let t = now - since
     let ft = now - flashSince
-    if (flash > 0 && ft < 1000) {
-        blink(flash == 1 ? BLUE : YELLOW, ft, 125)
+    if (flash > 0 && ft < (flash == 3 ? 2000 : 1000)) {
+        blink(flash == 1 ? BLUE : flash == 2 ? YELLOW : RED, ft, 125)
     } else {
         flash = 0
         if (mode == 0) {

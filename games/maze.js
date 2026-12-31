@@ -1,0 +1,76 @@
+// Electrode maze: one continuous wire that bends through a 3D box, a ring for each player at its two ends.
+// Touching the wire shocks, a dropped ring shocks and returns to its start after 3 seconds. The game ends when two HELD rings meet.
+(window.ARCADE=window.ARCADE||{}).maze=X=>{
+  const {THREE,V,std,add,tex,clamp,rnd,pick,beep,sparks,hands,S,HEAD}=X;
+  const TOL=.42,ZW=.65,GRAB=.85,BACK=1,ZAP=2000,HOME=3000;// ring clearance, weight of depth errors, grab distance, slide back, ms
+  const W=4,HY=1.95,HZ=1.35,g=new THREE.Group();g.position.set(0,-.22,0);g.scale.setScalar(.95);g.rotation.set(.2,-.16,0);
+  {// clear acrylic box with blue edges
+    const b=new THREE.BoxGeometry(2*W+.5,2*HY+.5,2*HZ+.7);g.add(new THREE.LineSegments(new THREE.EdgesGeometry(b),new THREE.LineBasicMaterial({color:'#4fb8ff',transparent:true,opacity:.7,fog:false})));
+    add(b,new THREE.MeshBasicMaterial({color:'#1b86d8',transparent:true,opacity:.045,side:THREE.BackSide,depthWrite:false,fog:false}),0,0,0,g);
+    const t=tex(128,128,x=>{x.fillStyle='#0e3f69';x.fillRect(0,0,128,128);x.strokeStyle='#3aa0ea';x.lineWidth=3;x.strokeRect(0,0,128,128);},true);t.repeat.set(9,4);
+    const f=add(new THREE.PlaneGeometry(2*W+.5,2*HZ+.7),std('#ffffff',{map:t,roughness:.7,fog:false}),0,-HY-.25,0,g);f.rotation.x=-Math.PI/2;f.receiveShadow=true;}
+  const steel=std('#e3e9f2',{metalness:.55,roughness:.25,emissive:'#6f8296',emissiveIntensity:.35,fog:false});let wire=null,pts=[],tan=[],ds=.04,best=[0,0];
+  const rings=hands.map(H=>{const c=X.PCOL[H.i],q=new THREE.Group(),m=std(c,{metalness:.3,roughness:.3,emissive:c,emissiveIntensity:.35,fog:false}),r=add(new THREE.TorusGeometry(.4,.05,12,36),m,0,0,0,q),h=new THREE.Group();r.castShadow=true;
+    add(new THREE.CylinderGeometry(.035,.035,.3,8),steel,0,.53,0,h);const k=add(new THREE.CylinderGeometry(.1,.085,.55,14),std('#ff8a1f',{roughness:.45,fog:false}),0,.93,0,h);k.castShadow=true;q.add(h);g.add(q);
+    return {H,q,m,r,h,n:0,vis:V(0,0,0),off:V(0,0,0),pos:V(0,0,0),hd:V(0,-1,0),held:false,zap:0,freeT:0,home:0};});
+  function path(){
+    const xs=9,ys=[-1.5,-.5,.5,1.5],zs=[-1.1,0,1.1],p=[];let y=pick(ys),z=0,last='';p.push(V(W-.05,y,z));
+    for(let i=1;i<=xs;i++){const x=W-.05-i*(2*W-.1)/xs;p.push(V(x,y,z));if(i===xs)break;const a=last==='y'&&Math.random()<.75?'z':'y';if(a==='y')y=pick(ys.filter(q=>Math.abs(q-y)>.9));else z=pick(zs.filter(q=>q!==z));last=a;p.push(V(x,y,z));}
+    const c=new THREE.CurvePath(),r=.24;let a=p[0];for(let i=1;i<p.length-1;i++){const u=p[i].clone().sub(p[i-1]).normalize(),v=p[i+1].clone().sub(p[i]).normalize(),s=p[i].clone().addScaledVector(u,-r),e=p[i].clone().addScaledVector(v,r);c.add(new THREE.LineCurve3(a,s));c.add(new THREE.QuadraticBezierCurve3(s,p[i],e));a=e;}c.add(new THREE.LineCurve3(a,p[p.length-1]));return c;
+  }
+  const endIx=r=>r.H.i?pts.length-1-10:10,wd=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,(a.z-b.z)*ZW);
+  const rest=r=>pts[r.n].clone().add(V(0,Math.abs(tan[r.n].y)>.7?0:-.34,0));// a free ring hangs on the wire
+  const handle=r=>r.pos.clone().addScaledVector(r.hd,.9);
+  function zap(r,now,slide){
+    r.held=false;if(r.H.item===r){r.H.item=null;r.H.used=false;}r.zap=now+ZAP;r.freeT=now;
+    if(slide){const k=Math.round(BACK/ds);r.n=r.H.i?Math.min(endIx(r),r.n+k):Math.max(endIx(r),r.n-k);}
+    sparks(g.localToWorld(r.pos.clone()),70,'#aee6ff',4.5);sparks(g.localToWorld(r.pos.clone()),30,'#ff5a5a',3);X.shock();HEAD.glitch=1.2;X.shout('ouch',3500);
+  }
+  const G={id:'maze',group:g,fog:[10.4,16],face:[2.35,-3.4,.1],world:true,handSize:.6,xr:[[-W,W],[-W,W]],yr:[-HY-.9,HY],zr:[-HZ,HZ],rings,get wire(){return {pts,tan,ds};},
+    toWorld:H=>g.localToWorld(V(H.x,H.y,H.z)),
+    build(){
+      if(wire){g.remove(wire);wire.traverse(o=>o.geometry&&o.geometry.dispose());}wire=new THREE.Group();g.add(wire);
+      const c=path(),len=c.getLength();c.arcLengthDivisions=400;const n=Math.round(len/.04);pts=c.getSpacedPoints(n);ds=len/n;tan=pts.map((p,i)=>pts[Math.min(n,i+1)].clone().sub(pts[Math.max(0,i-1)]).normalize());
+      const t=add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.filter((_,i)=>i%3===0||i===n)),Math.round(n*.8),.055,10),steel,0,0,0,wire);t.castShadow=true;
+      [0,n].forEach((i,k)=>{const p=pts[i],h=p.y+HY+.25;add(new THREE.CylinderGeometry(.055,.055,h,10),steel,p.x,p.y-h/2,p.z,wire);add(new THREE.SphereGeometry(.1,14,10),steel,p.x,p.y,p.z,wire);add(new THREE.CylinderGeometry(.34,.4,.16,28),std(X.PCOL[k],{fog:false}),p.x,-HY-.17,p.z,wire);});
+      rings.forEach(r=>{r.n=endIx(r);r.pos.copy(rest(r));r.held=false;r.zap=0;r.freeT=0;r.hd.set(0,-1,0);});best=[0,0];
+    },
+    clear(){},onStop(){rings.forEach(r=>r.held=false);},
+    step(now,dt,inside){
+      rings.forEach(r=>{
+        const H=r.H,h=V(H.x,H.y,H.z);
+        if(r.held){
+          if(!H.grip||!H.in){zap(r,now,false);return;}
+          r.pos.lerp(h.clone().add(r.off),1-Math.exp(-dt*20));
+          const o=rings[1-H.i],w=Math.round(.5/ds);let b=r.n,m=1e9;for(let i=Math.max(0,r.n-w);i<=Math.min(pts.length-1,r.n+w);i++){if(H.i?i<=o.n+4:i>=o.n-4)continue;const d=wd(pts[i],r.pos);if(d<m){m=d;b=i;}}
+          r.n=b;if(m>TOL&&m<1e8){zap(r,now,true);return;}
+          const run=Math.abs(b-endIx(r))*ds;if(run>best[H.i]+1.4){best[H.i]=run;X.advance();}
+          return;
+        }
+        if(now<r.zap)return;
+        if(r.n!==endIx(r)&&now-Math.max(r.freeT,r.zap)>HOME){r.n=endIx(r);r.home=now;best[H.i]=0;[500,380,280].forEach((f,i)=>beep(f,.1,i*.08,'triangle'));X.shout('insane',2500);}
+        if(!H.grip){H.used=false;return;}if(H.used||!H.in||H.item)return;
+        H.used=true;// only a fist that closes next to the ring grabs it
+        if(Math.min(wd(handle(r),h),wd(r.pos,h))<GRAB){r.held=true;H.item=r;r.pos.copy(pts[r.n]);r.off.copy(r.pos).sub(h);beep(620,.08);beep(930,.1,.07);}
+      });
+      const [a,b]=rings,gap=(b.n-a.n)*ds;if(a.held&&b.held&&gap<.6){sparks(g.localToWorld(a.pos.clone()),90,'#fff2a8',5);X.win();}
+    },
+    draw(now,dt){
+      rings.forEach(r=>{
+        const z=now<r.zap,t=tan[r.n];if(!r.held)r.pos.lerp(rest(r),1-Math.exp(-dt*7));
+        r.q.position.copy(r.pos);if(z)r.q.position.add(V(rnd(-.03,.03),rnd(-.03,.03),0));
+        r.r.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(V(0,0,1),r.H.i?t.clone().negate():t),1-Math.exp(-dt*12));
+        // the handle is square to the wire and leans to the hand
+        const want=r.held?V(r.H.x,r.H.y,r.H.z).sub(r.pos).add(V(0,-.25,0)):V(r.H.i?-.25:.25,-1,.25);want.addScaledVector(t,-want.dot(t));if(want.lengthSq()<.02)want.set(r.H.i?-1:1,-.1,.4).addScaledVector(t,-V(r.H.i?-1:1,-.1,.4).dot(t));r.hd.lerp(want.normalize(),1-Math.exp(-dt*9)).normalize();r.h.quaternion.setFromUnitVectors(V(0,1,0),r.hd);
+        const near=!r.held&&!z&&r.H.in&&S.mode==='play'&&Math.min(wd(handle(r),r.H),wd(r.pos,r.H))<GRAB,c=z?(Math.sin(now/45)>0?'#ff2020':'#5a0000'):X.PCOL[r.H.i];
+        r.m.color.set(c);r.m.emissive.set(c);r.m.emissiveIntensity=z?1:r.held?.7:near?.75:.35+.15*Math.sin(now/300);r.r.scale.setScalar(near?1.1:1);
+        if(z&&Math.random()<dt*14)sparks(g.localToWorld(r.pos.clone()),5,'#aee6ff',2.5);
+      });
+      const any=rings.some(r=>now<r.zap);steel.emissive.set(any&&Math.sin(now/45)>0?'#ff3030':'#6f8296');
+    },
+    grip(H){const r=rings[H.i];return r.held?g.localToWorld(handle(r)):null;},
+    lights(now){return rings.some(r=>now<r.zap)?[.6,.6]:[1.3,1.8];},alarm(now){return rings.some(r=>now<r.zap)?14+10*Math.sin(now/80):0;},
+    hint(inside){return inside.length===1?'mazeAlone':rings.some(r=>!r.held)?'mazeGrab':'mazeHint';}
+  };
+  return G;
+};
